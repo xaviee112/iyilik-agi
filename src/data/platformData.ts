@@ -159,6 +159,7 @@ export interface EquipmentRequestRecord {
   categoryId: EquipmentCategoryId;
   urgency: 'Normal' | 'Öncelikli' | 'Acil';
   description: string;
+  reportFileName?: string;
   createdAt: string;
 }
 

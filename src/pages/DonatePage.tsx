@@ -6,10 +6,12 @@ import {
   ClipboardList,
   Copy,
   CreditCard,
+  FileText,
   ImagePlus,
   Lock,
   Package,
   ShieldCheck,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -277,8 +279,49 @@ export function DonatePage() {
   const [requestCategory, setRequestCategory] = useState<EquipmentCategoryId>(validCategory);
   const [reqUrgency, setReqUrgency] = useState<'Normal' | 'Öncelikli' | 'Acil'>('Öncelikli');
   const [reqDesc, setReqDesc] = useState('');
+  const [reqReport, setReqReport] = useState<{ name: string; sizeLabel: string } | null>(null);
+  const [reqReportError, setReqReportError] = useState('');
+  const [isDraggingReport, setIsDraggingReport] = useState(false);
+  const reportInputRef = useRef<HTMLInputElement>(null);
   const [reqError, setReqError] = useState('');
   const [reqResultId, setReqResultId] = useState<string | null>(null);
+
+  const handleReportFile = (fileList: FileList | File[]) => {
+    const file = Array.from(fileList)[0];
+    if (!file) return;
+
+    const maxBytes = 5 * 1024 * 1024;
+    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    const lowerName = file.name.toLowerCase();
+    const hasAllowedExt =
+      lowerName.endsWith('.pdf') ||
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png');
+
+    if (!allowedMimeTypes.includes(file.type) && !hasAllowedExt) {
+      setReqReportError('Yalnızca PDF, JPG veya PNG formatındaki belgeler yüklenebilir.');
+      return;
+    }
+
+    if (file.size > maxBytes) {
+      setReqReportError('Dosya boyutu 5 MB sınırını aşıyor. Lütfen en fazla 5 MB boyutunda bir belge seçin.');
+      return;
+    }
+
+    const sizeKb = file.size / 1024;
+    const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(sizeKb))} KB`;
+    setReqReport({ name: file.name, sizeLabel });
+    setReqReportError('');
+  };
+
+  const removeReportFile = () => {
+    setReqReport(null);
+    setReqReportError('');
+    if (reportInputRef.current) {
+      reportInputRef.current.value = '';
+    }
+  };
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,6 +338,7 @@ export function DonatePage() {
       categoryId: requestCategory,
       urgency: reqUrgency,
       description: reqDesc.trim(),
+      reportFileName: reqReport?.name,
     });
     setReqResultId(saved.id);
   };
@@ -304,6 +348,11 @@ export function DonatePage() {
     setReqPhone('');
     setReqDistrict('');
     setReqDesc('');
+    setReqReport(null);
+    setReqReportError('');
+    if (reportInputRef.current) {
+      reportInputRef.current.value = '';
+    }
     setReqResultId(null);
     setReqError('');
   };
@@ -1144,6 +1193,118 @@ export function DonatePage() {
                     placeholder="İhtiyacınız olan cihazın teknik özellikleri ve kullanım durumu hakkında kısa bilgi veriniz."
                     className={inputClass}
                   />
+                </div>
+
+                {/* Medical / Disability Report Upload */}
+                <div>
+                  <label htmlFor="req-report-input" className={labelClass}>
+                    Sağlık Raporu / Engel Raporu{' '}
+                    <span className="font-normal text-[#475569]">(İsteğe bağlı · PDF, JPG, PNG — Maks. 5 MB)</span>
+                  </label>
+
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    data-hc="dropzone"
+                    onClick={() => reportInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        reportInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingReport(true);
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      setIsDraggingReport(false);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingReport(false);
+                      if (e.dataTransfer.files) {
+                        handleReportFile(e.dataTransfer.files);
+                      }
+                    }}
+                    className={`mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] sm:px-5 sm:py-7 ${
+                      isDraggingReport
+                        ? 'border-[#0052CC] bg-[#0052CC]/6'
+                        : 'border-slate-300 bg-[#F8FAFC] hover:border-[#0052CC]/60 hover:bg-blue-50/40'
+                    }`}
+                  >
+                    <input
+                      ref={reportInputRef}
+                      id="req-report-input"
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      className="sr-only"
+                      onChange={(e) => {
+                        if (e.target.files) {
+                          handleReportFile(e.target.files);
+                          e.target.value = '';
+                        }
+                      }}
+                    />
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0052CC]">
+                      <Upload className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <p className="mt-3 text-sm font-semibold text-[#0F172A]">
+                      Belgeyi buraya sürükleyip bırakın veya{' '}
+                      <span className="text-[#0052CC] underline">dosya seçin</span>
+                    </p>
+                    <p className="mt-1 text-xs text-[#475569]">
+                      PDF, JPG veya PNG formatında, en fazla 5 MB boyutunda tek belge yükleyebilirsiniz.
+                    </p>
+                  </div>
+
+                  {reqReportError && (
+                    <p
+                      role="alert"
+                      data-hc="error"
+                      className="mt-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                    >
+                      {reqReportError}
+                    </p>
+                  )}
+
+                  {reqReport && (
+                    <div
+                      data-hc="surface"
+                      className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-xs"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0052CC]/10 text-[#0052CC]">
+                          <FileText className="h-4.5 w-4.5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-[#0F172A]">{reqReport.name}</p>
+                          <p className="text-xs text-[#475569] tabular-nums">{reqReport.sizeLabel}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-hc="secondary"
+                        onClick={removeReportFile}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#475569] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC]"
+                        aria-label={`${reqReport.name} belgesini kaldır`}
+                        title="Belgeyi kaldır"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
+                  <div
+                    data-hc="surface"
+                    className="mt-3 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-3 text-xs leading-relaxed text-[#475569]"
+                  >
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                    <p>
+                      Yüklediğiniz sağlık raporu veya engel durumunu bildiren belgeler 6698 sayılı KVKK kapsamında yalnızca ihtiyaç doğrulaması için kullanılır ve üçüncü taraflarla paylaşılmaz.
+                    </p>
+                  </div>
                 </div>
 
                 {reqError && (
