@@ -1,4 +1,4 @@
-import { handleChatRequest } from '../chatHandler';
+import { handleChatRequest } from '../chatHandler.js';
 
 interface VercelRequestLike {
   method?: string;
