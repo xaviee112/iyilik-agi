@@ -88,10 +88,13 @@ export function detectActionLink(replyText: string, userText: string): ActionLin
   if ((combined.includes('para bağış') && !combined.includes('cihaz bağış')) || combined.includes('nakdi')) {
     return { label: 'Para Bağışı Sekmesine Git', to: '/donate?tab=cash' };
   }
-  if (combined.includes('cihaz talep') || combined.includes('talep')) {
+  if (combined.includes('cihaz bağış')) {
+    return { label: 'Cihaz Bağışı Sekmesine Git', to: '/donate?tab=device' };
+  }
+  if (combined.includes('cihaz talep') || combined.replace(/bağış ve talep/g, '').includes('talep')) {
     return { label: 'Cihaz Talep Formuna Git', to: '/donate?tab=request' };
   }
-  if (combined.includes('bağış ve talep') || combined.includes('bağış yap') || combined.includes('cihaz bağış')) {
+  if (combined.includes('bağış ve talep') || combined.includes('bağış yap')) {
     return { label: 'Bağış ve Talep Sayfasına Git', to: '/donate' };
   }
   if (combined.includes('gönüllü') || combined.includes('gonullu')) {

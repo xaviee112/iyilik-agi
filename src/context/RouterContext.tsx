@@ -68,14 +68,14 @@ export function RouterProvider({ children }: { children: ReactNode }) {
         } else if (attempt < 5) {
           window.requestAnimationFrame(() => scrollToTarget(attempt + 1));
         } else {
-          window.scrollTo(0, 0);
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         }
       };
       const rafId = window.requestAnimationFrame(() => scrollToTarget(0));
       return () => window.cancelAnimationFrame(rafId);
     }
 
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [loc.pathname, loc.hash, scrollTick]);
 
   const navigate = useCallback((to: string, options?: NavigateOptions) => {
