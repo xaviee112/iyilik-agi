@@ -1,0 +1,403 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand: #0052cc;
+  --color-brand-hover: #0043a8;
+  --color-brand-dark: #003585;
+  --color-navy: #0f172a;
+  --color-navy-deep: #111827;
+  --color-ink: #18181b;
+  --color-muted: #475569;
+  --color-surface: #f8fafc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #18181b;
+    background-color: #ffffff;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Accessibility: Root font scaling */
+html.a11y-font-large {
+  font-size: 112.5%;
+}
+
+html.a11y-font-xlarge {
+  font-size: 125%;
+}
+
+/* =====================================================================
+   HIGH CONTRAST MODE (html.high-contrast)
+   Clean semantic role-based system — zero filter/invert, zero conflicts
+   ===================================================================== */
+html.high-contrast {
+  --hc-bg: #ffffff;
+  --hc-fg: #000000;
+  --hc-border: #000000;
+  --hc-dark-bg: #000000;
+  --hc-dark-fg: #ffffff;
+  --hc-primary-bg: #003399;
+  --hc-primary-fg: #ffffff;
+  --hc-placeholder: #333333;
+  --hc-focus: #ffbf00;
+}
+
+html.high-contrast,
+html.high-contrast body,
+html.high-contrast main {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+}
+
+/* Header */
+html.high-contrast [data-hc="header"] {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+  border-bottom: 2px solid var(--hc-border) !important;
+}
+
+html.high-contrast [data-hc="header"] nav a {
+  color: var(--hc-fg) !important;
+  font-weight: 600 !important;
+}
+
+html.high-contrast [data-hc="header"] nav a[data-active="true"] {
+  color: var(--hc-primary-bg) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 6px !important;
+  text-decoration-thickness: 3px !important;
+}
+
+/* Plain light page areas & backgrounds */
+html.high-contrast [data-hc="light-area"] {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="light-area"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label) {
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="light-area"] svg {
+  color: var(--hc-fg) !important;
+}
+
+/* Light cards, accordions, popovers, modals, chat bubbles */
+html.high-contrast [data-hc="surface"] {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+  border: 2px solid var(--hc-border) !important;
+  box-shadow: none !important;
+}
+
+html.high-contrast [data-hc="surface"] :is(h1, h2, h3, h4, h5, h6, p, span, strong, li, dt, dd, label) {
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="surface"] svg {
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="surface"] [class*="border-"] {
+  border-color: var(--hc-border) !important;
+}
+
+html.high-contrast [data-hc="surface"] [class*="divide-"] > :not(:first-child) {
+  border-color: var(--hc-border) !important;
+}
+
+/* Logo white backing on dark footer */
+html.high-contrast [data-hc="logo-surface"] {
+  background-color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+/* Dark bands & dark cards (Hero, Stats strip, Footer, Volunteer banner, Card preview, Cargo card, Receipt header) */
+html.high-contrast [data-hc="dark-band"] {
+  background: var(--hc-dark-bg) !important;
+  color: var(--hc-dark-fg) !important;
+  border-top: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+
+html.high-contrast [data-hc="dark"] {
+  background: var(--hc-dark-bg) !important;
+  color: var(--hc-dark-fg) !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+
+html.high-contrast [data-hc="hero-overlay"] {
+  background: rgba(0, 0, 0, 0.88) !important;
+}
+
+html.high-contrast :is([data-hc="dark-band"], [data-hc="dark"]) :is(h1, h2, h3, h4, h5, h6, p, span, strong, li, a) {
+  color: var(--hc-dark-fg) !important;
+}
+
+html.high-contrast :is([data-hc="dark-band"], [data-hc="dark"]) svg {
+  color: var(--hc-dark-fg) !important;
+}
+
+html.high-contrast [data-hc="dark-band"] [class*="border-"],
+html.high-contrast [data-hc="dark"] [class*="border-"] {
+  border-color: #ffffff !important;
+}
+
+/* Dark-surface outline button (stays white text on black with crisp white border) */
+html.high-contrast [data-hc="dark-outline"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+html.high-contrast [data-hc="dark-outline"] * {
+  color: #ffffff !important;
+}
+
+html.high-contrast [data-hc="dark-outline"]:hover {
+  background-color: #003399 !important;
+  border-color: #ffffff !important;
+}
+
+/* Primary buttons, active tabs, selected chips, chatbot header, user bubble, active step circle */
+html.high-contrast [data-hc="primary"] {
+  background-color: var(--hc-primary-bg) !important;
+  color: var(--hc-primary-fg) !important;
+  border: 2px solid var(--hc-primary-bg) !important;
+  box-shadow: none !important;
+}
+
+html.high-contrast [data-hc="dark-band"] [data-hc="primary"],
+html.high-contrast [data-hc="dark"] [data-hc="primary"] {
+  border-color: #ffffff !important;
+}
+
+html.high-contrast [data-hc="primary"] :is(h1, h2, h3, h4, p, span, strong, a, svg, button) {
+  color: var(--hc-primary-fg) !important;
+}
+
+html.high-contrast [data-hc="primary"] :is(svg) {
+  stroke: currentColor !important;
+}
+
+html.high-contrast [data-hc="primary"] button:hover {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+/* Secondary / inactive buttons, inactive tabs, quick-reply chips, accordion toggles */
+html.high-contrast [data-hc="secondary"] {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+  border: 2px solid var(--hc-border) !important;
+  box-shadow: none !important;
+}
+
+html.high-contrast [data-hc="secondary"] :is(span, strong, p, svg) {
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="secondary"] svg {
+  stroke: currentColor !important;
+}
+
+html.high-contrast [data-hc="secondary"]:hover {
+  background-color: var(--hc-primary-bg) !important;
+  border-color: var(--hc-primary-bg) !important;
+  color: #ffffff !important;
+}
+
+html.high-contrast [data-hc="secondary"]:hover :is(span, strong, p, svg) {
+  color: #ffffff !important;
+}
+
+/* Accordion trigger (no double outer border inside bordered list) */
+html.high-contrast [data-hc="accordion-btn"] {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="accordion-btn"] :is(span, svg) {
+  color: var(--hc-fg) !important;
+}
+
+html.high-contrast [data-hc="accordion-btn"]:hover {
+  background-color: #f0f0f0 !important;
+}
+
+/* High contrast toggle switch (OFF state) */
+html.high-contrast [data-hc="switch-off"] {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast [data-hc="switch-off"] > span {
+  background-color: #000000 !important;
+}
+
+html.high-contrast [data-hc="primary"][role="switch"] > span {
+  background-color: #ffffff !important;
+}
+
+/* Photo dropzone */
+html.high-contrast [data-hc="dropzone"] {
+  background-color: #ffffff !important;
+  border: 2px dashed #000000 !important;
+  color: #000000 !important;
+}
+
+html.high-contrast [data-hc="dropzone"] :is(p, span, svg) {
+  color: #000000 !important;
+}
+
+html.high-contrast [data-hc="dropzone"] > div {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+/* High contrast text links inside light containers */
+html.high-contrast [data-hc="link"] {
+  color: var(--hc-primary-bg) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  font-weight: 700 !important;
+}
+
+html.high-contrast [data-hc="link"] :is(span, svg) {
+  color: var(--hc-primary-bg) !important;
+}
+
+/* Error / alert boxes */
+html.high-contrast [data-hc="error"] {
+  background-color: #ffffff !important;
+  color: #990000 !important;
+  border: 2px solid #990000 !important;
+  font-weight: 600 !important;
+}
+
+html.high-contrast [data-hc="error"] :is(p, span, strong, svg) {
+  color: #990000 !important;
+}
+
+/* Chatbot typing indicator dots */
+html.high-contrast .animate-bounce {
+  background-color: #000000 !important;
+}
+
+/* Disabled button clarity */
+html.high-contrast button:disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+}
+
+/* Inputs, textareas, selects */
+html.high-contrast input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+html.high-contrast textarea,
+html.high-contrast select {
+  background-color: var(--hc-bg) !important;
+  color: var(--hc-fg) !important;
+  border: 2px solid var(--hc-border) !important;
+}
+
+html.high-contrast input::placeholder,
+html.high-contrast textarea::placeholder {
+  color: var(--hc-placeholder) !important;
+  opacity: 1 !important;
+}
+
+/* Neutralize translucent dark timeline / divider lines inside surface cards */
+html.high-contrast [data-hc="timeline-line-active"] {
+  background-color: var(--hc-primary-bg) !important;
+}
+
+html.high-contrast [data-hc="timeline-line-inactive"] {
+  background-color: #000000 !important;
+}
+
+/* Keyboard focus ring: unmistakable high-visibility yellow */
+html.high-contrast a:focus-visible,
+html.high-contrast button:focus-visible,
+html.high-contrast input:focus-visible,
+html.high-contrast select:focus-visible,
+html.high-contrast textarea:focus-visible,
+html.high-contrast [tabindex]:focus-visible {
+  outline: 3px solid var(--hc-focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px #000000 !important;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  html.high-contrast,
+  body,
+  html.high-contrast body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 100% !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .printable-document,
+  .printable-document * {
+    visibility: visible;
+  }
+
+  .printable-document,
+  html.high-contrast .printable-document {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+

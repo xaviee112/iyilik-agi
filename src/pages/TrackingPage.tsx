@@ -1,0 +1,645 @@
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  FileCheck2,
+  Package,
+  Printer,
+  Search,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
+import { CashDonationRecord, CONTACT_INFO, DeviceDonationRecord, TrackingRecord } from '../data/platformData';
+import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
+import { useRouter } from '../context/RouterContext';
+import { Logo } from '../components/Logo';
+
+export function TrackingPage() {
+  const { getQueryParam, navigate } = useRouter();
+  const initialCode = getQueryParam('code') || 'IYI-PAR-2026-109';
+
+  const [query, setQuery] = useState(initialCode);
+  const [record, setRecord] = useState<TrackingRecord | undefined>(() => findTrackingRecord(initialCode));
+  const [searchedCode, setSearchedCode] = useState(initialCode);
+  const [notFound, setNotFound] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [customRecords, setCustomRecords] = useState<TrackingRecord[]>([]);
+
+  useEffect(() => {
+    setCustomRecords(getStoredCustomRecords());
+  }, [record]);
+
+  useEffect(() => {
+    const paramCode = getQueryParam('code');
+    if (paramCode) {
+      setQuery(paramCode);
+      setSearchedCode(paramCode);
+      const found = findTrackingRecord(paramCode);
+      setRecord(found);
+      setNotFound(!found);
+    }
+  }, [getQueryParam]);
+
+  const performSearch = (codeToSearch: string) => {
+    const trimmed = codeToSearch.trim().toUpperCase();
+    setQuery(trimmed);
+    setSearchedCode(trimmed);
+    const found = findTrackingRecord(trimmed);
+    setRecord(found);
+    setNotFound(!found);
+    if (trimmed) {
+      navigate(`/tracking?code=${encodeURIComponent(trimmed)}`, { replace: true, scroll: false });
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    performSearch(query);
+  };
+
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1800);
+  };
+
+  const handleDownloadReceipt = (cash: CashDonationRecord) => {
+    const { receipt } = cash;
+    const content = [
+      'İYİLİK AĞI - SAĞLIKTA DAYANIŞMA PLATFORMU',
+      'KVKK UYUMLU DİJİTAL BAĞIŞ VE ONAY DEKONTU',
+      '--------------------------------------------------------',
+      `Bağış Takip Kodu   : ${cash.code}`,
+      `Dekont No          : ${receipt.receiptNumber}`,
+      `İşlem Tarihi       : ${receipt.transactionDate}`,
+      `Bağışçı (Maskeli)  : ${receipt.donorMasked}`,
+      `İhtiyaç Sahibi     : ${receipt.recipientMasked}`,
+      `TC Kimlik (Maskeli): ${receipt.recipientTcMasked}`,
+      `IBAN (Maskeli)     : ${receipt.maskedIban}`,
+      `Banka / Kayıt      : ${receipt.bankName}`,
+      `Tutar              : ${formatCurrencyTRY(receipt.amount)}`,
+      `Destek Amacı       : ${receipt.purpose}`,
+      `Doğrulama Kodu     : ${receipt.verificationCode}`,
+      '--------------------------------------------------------',
+      '6698 sayılı KVKK uyarınca kişisel veriler maskelenmiştir.',
+    ].join('\n');
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${cash.code}-kvkk-dekont.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div data-hc="light-area" className="min-h-[calc(100vh-4.5rem)] bg-[#F8FAFC] pb-20">
+      {/* Header & Search */}
+      <section data-hc="light-area" className="border-b border-slate-200 bg-white py-12 no-print">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <p className="text-sm font-semibold text-[#0052CC]">Aktif ve Şeffaf Süreç</p>
+          <h1 className="mt-2 font-display text-balance text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
+            Bağış Takip Sistemi
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-[#475569]">
+            Size verilen takip kodunu girerek nakdi bağış dekontunuzu (KVKK maskeli) veya cihaz bağışınızın kargo adımlarını anlık görüntüleyin.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <label htmlFor="tracking-input" className="sr-only">Takip Kodu</label>
+              <input
+                id="tracking-input"
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value.toUpperCase())}
+                placeholder="Örn: IYI-PAR-2026-109 veya IYI-CIZ-2026-842"
+                className="min-h-[48px] w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 font-mono text-sm uppercase tracking-wide text-[#0F172A] placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
+              />
+            </div>
+            <button
+              type="submit"
+              data-hc="primary"
+              className="min-h-[48px] shrink-0 rounded-lg bg-[#0052CC] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
+            >
+              Sorgula
+            </button>
+          </form>
+
+          {/* Clickable Sample Codes */}
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="font-medium text-[#475569]">Hızlı sorgulama:</span>
+            <button
+              type="button"
+              data-hc={searchedCode === 'IYI-PAR-2026-109' ? 'primary' : 'secondary'}
+              onClick={() => performSearch('IYI-PAR-2026-109')}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                searchedCode === 'IYI-PAR-2026-109'
+                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+              }`}
+            >
+              IYI-PAR-2026-109
+              <span className="font-sans text-[#475569]">· Para Bağışı</span>
+            </button>
+            <button
+              type="button"
+              data-hc={searchedCode === 'IYI-CIZ-2026-842' ? 'primary' : 'secondary'}
+              onClick={() => performSearch('IYI-CIZ-2026-842')}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                searchedCode === 'IYI-CIZ-2026-842'
+                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+              }`}
+            >
+              IYI-CIZ-2026-842
+              <span className="font-sans text-[#475569]">· Cihaz Kargo</span>
+            </button>
+
+            {customRecords.slice(0, 3).map((item) => (
+              <button
+                key={item.code}
+                type="button"
+                data-hc={searchedCode === item.code ? 'primary' : 'secondary'}
+                onClick={() => performSearch(item.code)}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                  searchedCode === item.code
+                    ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                    : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+                }`}
+              >
+                {item.code}
+                <span className="font-sans text-[#475569]">· Yeni</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto mt-10 max-w-5xl px-4 sm:px-6 lg:px-8">
+        {notFound ? (
+          <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+            <Search className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
+            <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
+              Takip Kodu Bulunamadı
+            </h2>
+            <p className="mt-2 text-sm text-[#475569]">
+              <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> koduna ait bir kayıt sistemde bulunmuyor. Lütfen kodu kontrol edin veya yukarıdaki hızlı sorgulama kodlarından birini seçin.
+            </p>
+          </div>
+        ) : record?.type === 'cash' ? (
+          <CashTrackingView
+            record={record}
+            copiedCode={copiedCode}
+            onCopyCode={handleCopyCode}
+            onDownloadReceipt={handleDownloadReceipt}
+          />
+        ) : record?.type === 'device' ? (
+          <DeviceTrackingView
+            record={record}
+            copiedCode={copiedCode}
+            onCopyCode={handleCopyCode}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CashTrackingView({
+  record,
+  copiedCode,
+  onCopyCode,
+  onDownloadReceipt,
+}: {
+  record: CashDonationRecord;
+  copiedCode: boolean;
+  onCopyCode: (code: string) => void;
+  onDownloadReceipt: (rec: CashDonationRecord) => void;
+}) {
+  return (
+    <div className="space-y-8">
+      {/* Top Summary */}
+      <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 no-print">
+        <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-medium text-[#475569]">
+              Nakdi Bağış Takibi · {record.createdAt}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+              <h2 className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
+                {record.code}
+              </h2>
+              <button
+                type="button"
+                data-hc="secondary"
+                onClick={() => onCopyCode(record.code)}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]"
+              >
+                {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCode ? 'Kopyalandı' : 'Kopyala'}
+              </button>
+            </div>
+          </div>
+
+          <div className="sm:text-right">
+            <p className="font-display text-2xl font-bold tabular-nums text-[#0052CC]">
+              {formatCurrencyTRY(record.amount)}
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-emerald-700">{record.statusLabel}</p>
+          </div>
+        </div>
+
+        {/* Step-by-step Timeline */}
+        <div className="mt-8">
+          <h3 className="font-display text-base font-bold text-[#0F172A]">Bağış Süreç Adımları</h3>
+          <ol className="mt-5 space-y-6">
+            {record.steps.map((step, index) => (
+              <li key={step.title} className="relative flex gap-4">
+                {index < record.steps.length - 1 && (
+                  <span
+                    data-hc={step.completed ? 'timeline-line-active' : 'timeline-line-inactive'}
+                    className={`absolute left-[15px] top-9 h-[calc(100%-10px)] w-0.5 ${
+                      step.completed ? 'bg-[#0052CC]' : 'bg-slate-200'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <div
+                  data-hc={step.completed ? 'primary' : 'secondary'}
+                  className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
+                    step.completed
+                      ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                      : 'border-slate-300 bg-white text-slate-400'
+                  }`}
+                >
+                  {step.completed ? <CheckCircle2 className="h-4.5 w-4.5" /> : <Clock className="h-4 w-4" />}
+                </div>
+                <div className="min-w-0 flex-1 pb-1">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h4 className={`font-display text-sm font-semibold ${step.completed ? 'text-[#0F172A]' : 'text-slate-500'}`}>
+                      {step.title}
+                    </h4>
+                    <span className="text-xs text-[#475569] tabular-nums">{step.date}</span>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{step.description}</p>
+                  {step.meta && (
+                    <p className="mt-1.5 font-mono text-xs text-slate-500">{step.meta}</p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      {/* KVKK Masked Digital Receipt Card */}
+      <div
+        id="kvkk-receipt-printable"
+        data-hc="surface"
+        className="printable-document overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div data-hc="dark" className="flex flex-col justify-between gap-4 bg-[#0F172A] px-6 py-5 text-white sm:flex-row sm:items-center sm:px-8">
+          <div className="flex items-center gap-3">
+            <FileCheck2 className="h-6 w-6 text-blue-300 shrink-0" aria-hidden="true" />
+            <div>
+              <h3 className="font-display text-base font-bold">
+                KVKK Uyumlu Dijital Onay / Dekont Kartı
+              </h3>
+              <p className="text-xs text-slate-300">
+                KVKK kapsamında kişisel veriler korunmaktadır
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <button
+              type="button"
+              data-hc="primary"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0052CC] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              Yazdır / PDF
+            </button>
+            <button
+              type="button"
+              data-hc="dark-outline"
+              onClick={() => onDownloadReceipt(record)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-600 px-3.5 py-2 text-xs font-medium text-slate-100 transition-colors hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              İndir
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <Logo compact />
+            <div className="text-left sm:text-right">
+              <p className="font-display text-sm font-bold text-[#0F172A]">
+                İyilik Ağı — Resmi Bağış ve Takip Belgesi
+              </p>
+              <p className="mt-0.5 text-xs text-[#475569]">
+                Takip Kodu: <strong className="font-mono text-[#0052CC] tabular-nums">{record.code}</strong> · 6698 sayılı KVKK uyumlu kayıt
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-medium text-[#475569]">Dekont Numarası</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+                {record.receipt.receiptNumber}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#475569]">İşlem Tarihi</p>
+              <p className="mt-1 text-sm font-medium text-[#0F172A] tabular-nums">
+                {record.receipt.transactionDate}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#475569]">Bağışçı (Maskeli)</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A]">
+                {record.receipt.donorMasked}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#475569]">İhtiyaç Sahibi (Maskeli)</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A]">
+                {record.receipt.recipientMasked}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#475569]">TC Kimlik No (Maskeli)</p>
+              <p className="mt-1 font-mono text-sm font-medium text-[#0F172A] tabular-nums">
+                {record.receipt.recipientTcMasked}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#475569]">Alıcı IBAN (Maskeli)</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+                {record.receipt.maskedIban}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-medium text-[#475569]">Destek Açıklaması</p>
+              <p className="mt-1 text-sm font-medium text-[#18181B]">{record.receipt.purpose}</p>
+              <p className="mt-1 text-xs text-slate-500">{record.receipt.bankName}</p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-xs font-medium text-[#475569]">Doğrulanan Tutar</p>
+              <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-[#0052CC]">
+                {formatCurrencyTRY(record.receipt.amount)}
+              </p>
+            </div>
+          </div>
+
+          <div data-hc="surface" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-4 py-3 text-xs text-[#475569]">
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              İşlem Onaylandı · Doğrulandı · KVKK kapsamında kişisel veriler korunmaktadır.
+            </span>
+            <span className="font-mono font-medium text-[#0F172A]">
+              Doğrulama Kodu: {record.receipt.verificationCode}
+            </span>
+          </div>
+
+          {/* Print-only steps summary so A4 PDF includes full status timeline */}
+          <div className="mt-6 hidden border-t border-slate-200 pt-5 print-only">
+            <p className="font-display text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+              Süreç Durum Adımları
+            </p>
+            <ul className="mt-3 space-y-1.5 text-xs text-[#18181B]">
+              {record.steps.map((step) => (
+                <li key={step.title} className="flex items-center justify-between gap-4">
+                  <span>
+                    {step.completed ? '✓ ' : '○ '}
+                    {step.title}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#475569] tabular-nums">{step.date}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Print-only official Buca center footer */}
+          <div className="mt-6 hidden border-t border-slate-200 pt-4 text-[11px] text-[#475569] print-only">
+            <p className="font-semibold text-[#0F172A]">{CONTACT_INFO.organizationName}</p>
+            <p className="mt-0.5">{CONTACT_INFO.address}</p>
+            <p className="mt-0.5">
+              Tel: {CONTACT_INFO.phone} · E-posta: {CONTACT_INFO.email} · {CONTACT_INFO.hours}
+            </p>
+          </div>
+
+          {/* Bottom Print / PDF Action */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 no-print">
+            <p className="text-xs text-[#475569]">
+              Resmi A4 çıktı almak veya cihazınıza PDF olarak kaydetmek için aşağıdaki butonu kullanabilirsiniz.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-hc="primary"
+                onClick={() => window.print()}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Belgeyi Yazdır / PDF İndir
+              </button>
+              <button
+                type="button"
+                data-hc="secondary"
+                onClick={() => onDownloadReceipt(record)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Metin İndir
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DeviceTrackingView({
+  record,
+  copiedCode,
+  onCopyCode,
+}: {
+  record: DeviceDonationRecord;
+  copiedCode: boolean;
+  onCopyCode: (code: string) => void;
+}) {
+  return (
+    <div
+      id="device-tracking-printable"
+      data-hc="surface"
+      className="printable-document rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <Logo compact />
+        <div className="text-left sm:text-right">
+          <p className="font-display text-sm font-bold text-[#0F172A]">
+            İyilik Ağı — Resmi Bağış ve Takip Belgesi
+          </p>
+          <p className="mt-0.5 text-xs text-[#475569]">
+            Doğrulanmış Kargo ve Teslimat Kaydı · 6698 sayılı KVKK uyumlu
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-medium text-[#475569]">
+            Cihaz Bağışı Kargo Takibi · {record.createdAt}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <h2 className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
+              {record.code}
+            </h2>
+            <button
+              type="button"
+              data-hc="secondary"
+              onClick={() => onCopyCode(record.code)}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] no-print"
+            >
+              {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedCode ? 'Kopyalandı' : 'Kopyala'}
+            </button>
+          </div>
+        </div>
+
+        <div className="sm:text-right">
+          <p className="font-display text-lg font-bold text-[#0F172A]">{record.categoryName}</p>
+          <p className="mt-0.5 text-sm font-medium text-[#0052CC]">{record.statusLabel}</p>
+        </div>
+      </div>
+
+      {/* Metadata Grid */}
+      <div data-hc="surface" className="mt-6 grid gap-4 rounded-xl bg-[#F8FAFC] p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-xs text-[#475569]">Kargo / Teslimat</p>
+          <p className="mt-1 font-semibold text-[#0F172A] flex items-center gap-1.5">
+            <Truck className="h-3.5 w-3.5 text-[#0052CC] shrink-0" aria-hidden="true" />
+            <span className="truncate">{record.carrierName}</span>
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Kargo Takip No</p>
+          <p className="mt-1 font-mono font-semibold text-[#0F172A] tabular-nums">
+            {record.cargoTrackingNo}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Durum</p>
+          <p className="mt-1 font-semibold text-[#0F172A] flex items-center gap-1.5">
+            <Package className="h-3.5 w-3.5 text-[#0052CC] shrink-0" aria-hidden="true" />
+            {record.condition}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Güzergâh</p>
+          <p className="mt-1 font-semibold text-[#0F172A]">
+            {record.donorCity} → {record.recipientCity}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-5 text-sm text-[#475569]">
+        <strong className="font-medium text-[#18181B]">Ekipman Notu:</strong> {record.description}
+      </p>
+
+      <div data-hc="surface" className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-[#0F172A]">
+        <span className="font-semibold text-[#0052CC]">Merkez / Kargo Gönderim Adresi:</span>{' '}
+        <span className="text-slate-700">{CONTACT_INFO.cargoAddress}</span>
+      </div>
+
+      {/* 5-Step Cargo Timeline */}
+      <div className="mt-8 border-t border-slate-200 pt-7">
+        <h3 className="font-display text-base font-bold text-[#0F172A]">
+          Kargo ve Teslimat Zaman Çizelgesi
+        </h3>
+        <ol className="mt-6 space-y-6">
+          {record.steps.map((step, index) => (
+            <li key={step.title} className="relative flex gap-4">
+              {index < record.steps.length - 1 && (
+                <span
+                  data-hc={step.completed ? 'timeline-line-active' : 'timeline-line-inactive'}
+                  className={`absolute left-[15px] top-9 h-[calc(100%-10px)] w-0.5 ${
+                    step.completed ? 'bg-[#0052CC]' : 'bg-slate-200'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <div
+                data-hc={step.completed ? 'primary' : 'secondary'}
+                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
+                  step.completed
+                    ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                    : 'border-slate-300 bg-white text-slate-400'
+                }`}
+              >
+                {step.completed ? <CheckCircle2 className="h-4.5 w-4.5" /> : <Clock className="h-4 w-4" />}
+              </div>
+              <div className="min-w-0 flex-1 pb-1">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                  <h4
+                    className={`font-display text-sm font-semibold ${
+                      step.completed ? 'text-[#0F172A]' : 'text-slate-500'
+                    }`}
+                  >
+                    {step.title}
+                  </h4>
+                  <span className="text-xs text-[#475569] tabular-nums">{step.date}</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-[#475569]">{step.description}</p>
+                {step.meta && (
+                  <p className="mt-1.5 font-mono text-xs text-slate-500">{step.meta}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* Print-only official Buca center footer */}
+      <div className="mt-6 hidden border-t border-slate-200 pt-4 text-[11px] text-[#475569] print-only">
+        <p className="font-semibold text-[#0F172A]">{CONTACT_INFO.organizationName}</p>
+        <p className="mt-0.5">{CONTACT_INFO.address}</p>
+        <p className="mt-0.5">
+          Tel: {CONTACT_INFO.phone} · E-posta: {CONTACT_INFO.email} · {CONTACT_INFO.hours}
+        </p>
+      </div>
+
+      {/* Bottom Print / PDF Action */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 no-print">
+        <p className="text-xs text-[#475569]">
+          Kargo ve teslimat adımlarınızı resmi A4 belgesi olarak yazdırabilir veya PDF kaydedebilirsiniz.
+        </p>
+        <button
+          type="button"
+          data-hc="primary"
+          onClick={() => window.print()}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Belgeyi Yazdır / PDF İndir
+        </button>
+      </div>
+    </div>
+  );
+}

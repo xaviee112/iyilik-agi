@@ -1,0 +1,6 @@
+{
+  "name": "İyilik Ağı - Sağlıkta Dayanışma Platformu",
+  "description": "İhtiyaç duyulan medikal ekipman ve sağlık yardımlarını şeffaf ve güvenli bir şekilde ulaştıran sağlıkta dayanışma platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
