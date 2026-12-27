@@ -27,6 +27,8 @@ import {
   saveEquipmentRequest,
 } from '../utils/storage';
 import { useRouter } from '../context/RouterContext';
+import { DeviceEligibilityQuiz } from '../components/DeviceEligibilityQuiz';
+import { ContributionCertificateCard } from '../components/ContributionCertificateCard';
 
 type DonateTab = 'device' | 'cash' | 'request';
 
@@ -433,70 +435,98 @@ export function DonatePage() {
       <div className="mx-auto mt-10 max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* TAB 1: DEVICE DONATION */}
         {activeTab === 'device' && (
-          <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-            {deviceResultCode ? (
-              <div className="mx-auto max-w-xl py-6 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h2 className="mt-5 font-display text-2xl font-bold text-[#0F172A]">
-                  Cihaz Bağışı Kaydınız Oluşturuldu
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  Desteğiniz için teşekkür ederiz. Aşağıdaki benzersiz takip koduyla cihazınızın teslim ve kontrol aşamalarını izleyebilirsiniz.
-                </p>
+          <div>
+            {!deviceResultCode && (
+              <DeviceEligibilityQuiz
+                onSelectEligibleDevice={(categoryId, suggestedCondition) => {
+                  setDeviceCategory(categoryId);
+                  setDeviceCondition(suggestedCondition);
+                  window.requestAnimationFrame(() => {
+                    document
+                      .getElementById('device-donation-form')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  });
+                }}
+                onGoToCashTab={() => handleTabChange('cash')}
+              />
+            )}
 
-                <div data-hc="surface" className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5">
-                  <p className="text-xs font-medium text-[#475569]">Cihaz Takip Kodunuz</p>
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    <span className="font-mono text-2xl font-semibold tracking-wider text-[#0052CC] tabular-nums">
-                      {deviceResultCode}
-                    </span>
+            <div
+              id="device-donation-form"
+              data-hc="surface"
+              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
+            >
+              {deviceResultCode ? (
+                <div className="mx-auto max-w-2xl py-4 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                    <CheckCircle2 className="h-8 w-8" />
+                  </div>
+                  <h2 className="mt-5 font-display text-2xl font-bold text-[#0F172A]">
+                    Cihaz Bağışı Kaydınız Oluşturuldu
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    Desteğiniz için teşekkür ederiz. Aşağıdaki benzersiz takip koduyla cihazınızın teslim ve kontrol aşamalarını izleyebilirsiniz.
+                  </p>
+
+                  <div data-hc="surface" className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5">
+                    <p className="text-xs font-medium text-[#475569]">Cihaz Takip Kodunuz</p>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                      <span className="font-mono text-2xl font-semibold tracking-wider text-[#0052CC] tabular-nums">
+                        {deviceResultCode}
+                      </span>
+                      <button
+                        type="button"
+                        data-hc="secondary"
+                        onClick={() => handleCopy(deviceResultCode)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50"
+                      >
+                        {copiedCode === deviceResultCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedCode === deviceResultCode ? 'Kopyalandı' : 'Kopyala'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {deviceDelivery.includes('Kargo') && (
+                    <div data-hc="surface" className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-left text-sm text-[#18181B]">
+                      <p className="font-semibold text-[#0052CC]">Ücretsiz Kargo Anlaşma Bilgisi</p>
+                      <p className="mt-1 text-slate-700">
+                        Anlaşma Kodu: <strong className="font-mono">{CONTACT_INFO.cargoCode}</strong>
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {CONTACT_INFO.cargoAddress}
+                      </p>
+                    </div>
+                  )}
+
+                  <ContributionCertificateCard
+                    donorName={deviceFullName}
+                    donationTitle={`${
+                      EQUIPMENT_CATEGORIES.find((c) => c.id === deviceCategory)?.name ?? 'Medikal Ekipman'
+                    } — Medikal Cihaz Bağışı`}
+                    trackingCode={deviceResultCode}
+                  />
+
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      data-hc="primary"
+                      onClick={() => navigate(`/tracking?code=${deviceResultCode}`)}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
+                    >
+                      Takip Ekranında Görüntüle
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       data-hc="secondary"
-                      onClick={() => handleCopy(deviceResultCode)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50"
+                      onClick={resetDeviceForm}
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition-colors hover:bg-slate-50"
                     >
-                      {copiedCode === deviceResultCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedCode === deviceResultCode ? 'Kopyalandı' : 'Kopyala'}
+                      Yeni Bağış Ekle
                     </button>
                   </div>
                 </div>
-
-                {deviceDelivery.includes('Kargo') && (
-                  <div data-hc="surface" className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-left text-sm text-[#18181B]">
-                    <p className="font-semibold text-[#0052CC]">Ücretsiz Kargo Anlaşma Bilgisi</p>
-                    <p className="mt-1 text-slate-700">
-                      Anlaşma Kodu: <strong className="font-mono">{CONTACT_INFO.cargoCode}</strong>
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      {CONTACT_INFO.cargoAddress}
-                    </p>
-                  </div>
-                )}
-
-                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    data-hc="primary"
-                    onClick={() => navigate(`/tracking?code=${deviceResultCode}`)}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
-                  >
-                    Takip Ekranında Görüntüle
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    data-hc="secondary"
-                    onClick={resetDeviceForm}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition-colors hover:bg-slate-50"
-                  >
-                    Yeni Bağış Ekle
-                  </button>
-                </div>
-              </div>
-            ) : (
+              ) : (
               <form onSubmit={handleDeviceSubmit} noValidate className="space-y-7">
                 <div>
                   <h2 className="font-display text-xl font-bold text-[#0F172A]">
@@ -769,6 +799,7 @@ export function DonatePage() {
                 </div>
               </form>
             )}
+            </div>
           </div>
         )}
 
@@ -776,7 +807,7 @@ export function DonatePage() {
         {activeTab === 'cash' && (
           <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
             {cashResultCode ? (
-              <div className="mx-auto max-w-xl py-6 text-center">
+              <div className="mx-auto max-w-2xl py-4 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
@@ -804,6 +835,12 @@ export function DonatePage() {
                     </button>
                   </div>
                 </div>
+
+                <ContributionCertificateCard
+                  donorName={cardHolder}
+                  donationTitle={`${formatCurrencyTRY(cashResultAmount)} Nakdi Destek · ${cashPurpose}`}
+                  trackingCode={cashResultCode}
+                />
 
                 <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                   <button
