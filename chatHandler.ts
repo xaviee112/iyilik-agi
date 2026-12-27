@@ -77,33 +77,33 @@ export function sanitizeTurkishReply(text: string): string {
     .trim();
 }
 
-export function detectActionLink(replyText: string, userText: string): ActionLink | undefined {
-  const combined = `${userText} ${replyText}`.toLocaleLowerCase('tr-TR');
-  if (combined.includes('bağış takip') || combined.includes('takip') || combined.includes('dekont') || combined.includes('iyi-par-2026-109') || combined.includes('iyi-ciz-2026-842')) {
-    if (combined.includes('iyi-ciz-2026-842') && !combined.includes('iyi-par-2026-109')) {
+export function detectActionLink(userText: string): ActionLink | undefined {
+  const query = userText.toLocaleLowerCase('tr-TR');
+  if (query.includes('bağış takip') || query.includes('takip') || query.includes('dekont') || query.includes('iyi-par-2026-109') || query.includes('iyi-ciz-2026-842')) {
+    if (query.includes('iyi-ciz-2026-842') && !query.includes('iyi-par-2026-109')) {
       return { label: 'Kargo Takibini Gör', to: '/tracking?code=IYI-CIZ-2026-842' };
     }
     return { label: 'Bağış Takip Sayfasına Git', to: '/tracking' };
   }
-  if ((combined.includes('para bağış') && !combined.includes('cihaz bağış')) || combined.includes('nakdi')) {
+  if ((query.includes('para bağış') && !query.includes('cihaz bağış')) || query.includes('nakdi')) {
     return { label: 'Para Bağışı Sekmesine Git', to: '/donate?tab=cash' };
   }
-  if (combined.includes('cihaz bağış')) {
+  if (query.includes('cihaz bağış')) {
     return { label: 'Cihaz Bağışı Sekmesine Git', to: '/donate?tab=device' };
   }
-  if (combined.includes('cihaz talep') || combined.replace(/bağış ve talep/g, '').includes('talep')) {
+  if (query.includes('cihaz talep') || query.replace(/bağış ve talep/g, '').includes('talep')) {
     return { label: 'Cihaz Talep Formuna Git', to: '/donate?tab=request' };
   }
-  if (combined.includes('bağış ve talep') || combined.includes('bağış yap')) {
+  if (query.includes('bağış ve talep') || query.includes('bağış yap')) {
     return { label: 'Bağış ve Talep Sayfasına Git', to: '/donate' };
   }
-  if (combined.includes('gönüllü') || combined.includes('gonullu')) {
+  if (query.includes('gönüllü') || query.includes('gonullu')) {
     return { label: 'Gönüllü Başvuru Alanına Git', to: '/#gonullu' };
   }
-  if (combined.includes('sıkça sorulan') || combined.includes('sss')) {
+  if (query.includes('sıkça sorulan') || query.includes('sss')) {
     return { label: 'Sıkça Sorulan Soruları Gör', to: '/#sss' };
   }
-  if (combined.includes('iletişim') || combined.includes('0232') || combined.includes('buca')) {
+  if (query.includes('iletişim') || query.includes('0232') || query.includes('buca') || query.includes('adres') || query.includes('telefon')) {
     return { label: 'İletişim Sayfasına Git', to: '/contact' };
   }
   return undefined;
@@ -175,7 +175,7 @@ export async function handleChatRequest(requestBody: unknown): Promise<ChatHandl
     }
 
     const reply = sanitizeTurkishReply(rawReply);
-    const action = detectActionLink(reply, latestUserMessage);
+    const action = detectActionLink(latestUserMessage);
     return { status: 200, body: { reply, action } };
   } catch (err: unknown) {
     const errorObj = err as { status?: number; message?: string };
