@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Award, Check, Download, Share2 } from 'lucide-react';
-import { Logo } from './Logo';
 
 interface ContributionCertificateCardProps {
   donorName: string;
@@ -8,8 +7,6 @@ interface ContributionCertificateCardProps {
   trackingCode: string;
   dateLabel?: string;
 }
-
-const LOGO_URL = '/assets/aistudio/IMG_5304_2ee29567.jpeg';
 
 function formatShortTurkishDate(date: Date = new Date()): string {
   return date.toLocaleDateString('tr-TR', {
@@ -38,16 +35,6 @@ function drawRoundedRect(
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
-}
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
 }
 
 export function ContributionCertificateCard({
@@ -109,33 +96,20 @@ export function ContributionCertificateCard({
       drawRoundedRect(ctx, 48, 208, width - 96, height - 256, 20);
       ctx.stroke();
 
-      // Logo inside header
-      const logoImg = await loadImage(LOGO_URL);
-      if (logoImg) {
-        const targetH = 74;
-        const ratio = logoImg.naturalWidth > 0 ? logoImg.naturalWidth / logoImg.naturalHeight : 2.8;
-        const targetW = Math.min(220, targetH * ratio);
-        ctx.save();
-        drawRoundedRect(ctx, 64, 46, targetW + 16, targetH + 10, 12);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fill();
-        ctx.clip();
-        ctx.drawImage(logoImg, 72, 51, targetW, targetH);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 32px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.fillText('İYİLİK AĞI', 64, 96);
-      }
-
-      // Header right text
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#93C5FD';
-      ctx.font = '600 18px "DM Sans", system-ui, sans-serif';
-      ctx.fillText('SAĞLIKTA DAYANIŞMA PLATFORMU', width - 64, 78);
+      // Clean typographic brand header (no opaque white box, no repeated subtitle)
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
-      ctx.fillText('DİJİTAL KATKI SERTİFİKASI', width - 64, 116);
+      ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('İYİLİKAĞI', 64, 84);
+      ctx.fillStyle = '#93C5FD';
+      ctx.font = '500 17px "DM Sans", system-ui, sans-serif';
+      ctx.fillText('Sağlıkta Dayanışma Platformu', 64, 114);
+
+      // Header right title
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 24px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Dijital Teşekkür ve Katkı Sertifikası', width - 64, 96);
 
       // Center certificate content
       ctx.textAlign = 'center';
@@ -248,19 +222,19 @@ export function ContributionCertificateCard({
       className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm"
     >
       {/* Certificate Visual Preview */}
-      <div data-hc="dark" className="bg-[#0F172A] px-5 py-4 text-white sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="rounded-lg bg-white px-2.5 py-1.5">
-            <Logo compact />
-          </div>
-          <div className="text-left sm:text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
+      <div data-hc="dark" className="bg-[#0F172A] px-5 py-4 text-white sm:px-6 sm:py-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <p className="font-display text-lg font-extrabold tracking-tight text-white sm:text-xl">
+              İYİLİKAĞI
+            </p>
+            <p className="text-[11px] font-medium text-blue-200">
               Sağlıkta Dayanışma Platformu
             </p>
-            <p className="font-display text-sm font-bold text-white">
-              Dijital Teşekkür ve Katkı Sertifikası
-            </p>
           </div>
+          <p className="font-display text-xs font-semibold text-white/95 sm:text-right sm:text-sm">
+            Dijital Teşekkür ve Katkı Sertifikası
+          </p>
         </div>
       </div>
 
