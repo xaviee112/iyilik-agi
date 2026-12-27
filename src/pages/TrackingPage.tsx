@@ -445,7 +445,7 @@ function DeviceTrackingView({
               type="button"
               data-hc="secondary"
               onClick={() => onCopyCode(record.code)}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] no-print"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] no-print print:hidden"
             >
               {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedCode ? 'Kopyalandı' : 'Kopyala'}
@@ -498,8 +498,8 @@ function DeviceTrackingView({
         <span className="text-slate-700">{CONTACT_INFO.cargoAddress}</span>
       </div>
 
-      {/* 5-Step Cargo Timeline */}
-      <div className="mt-8 border-t border-slate-200 pt-7">
+      {/* 5-Step Cargo Timeline (screen only, hidden on print/PDF) */}
+      <div className="mt-8 border-t border-slate-200 pt-7 no-print print:hidden">
         <h3 className="font-display text-base font-bold text-[#0F172A]">
           Kargo ve Teslimat Zaman Çizelgesi
         </h3>
@@ -546,19 +546,10 @@ function DeviceTrackingView({
         </ol>
       </div>
 
-      {/* Print-only official Buca center footer */}
-      <div className="mt-6 hidden border-t border-slate-200 pt-4 text-[11px] text-[#475569] print-only">
-        <p className="font-semibold text-[#0F172A]">{CONTACT_INFO.organizationName}</p>
-        <p className="mt-0.5">{CONTACT_INFO.address}</p>
-        <p className="mt-0.5">
-          Tel: {CONTACT_INFO.phone} · E-posta: {CONTACT_INFO.email} · {CONTACT_INFO.hours}
-        </p>
-      </div>
-
       {/* Bottom Print / PDF Action */}
-      <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between no-print">
+      <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between no-print print:hidden">
         <p className="text-xs text-[#475569]">
-          Kargo ve teslimat adımlarınızı resmi A4 belgesi olarak yazdırabilir veya PDF kaydedebilirsiniz.
+          Resmi bağış ve takip belgenizi A4 olarak yazdırabilir veya PDF kaydedebilirsiniz.
         </p>
         <button
           type="button"
