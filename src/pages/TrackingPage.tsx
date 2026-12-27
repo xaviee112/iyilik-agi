@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  Download,
   FileCheck2,
   Package,
   Printer,
@@ -65,38 +64,6 @@ export function TrackingPage() {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 1800);
-  };
-
-  const handleDownloadReceipt = (cash: CashDonationRecord) => {
-    const { receipt } = cash;
-    const content = [
-      'İYİLİK AĞI - SAĞLIKTA DAYANIŞMA PLATFORMU',
-      'KVKK UYUMLU DİJİTAL BAĞIŞ VE ONAY DEKONTU',
-      '--------------------------------------------------------',
-      `Bağış Takip Kodu   : ${cash.code}`,
-      `Dekont No          : ${receipt.receiptNumber}`,
-      `İşlem Tarihi       : ${receipt.transactionDate}`,
-      `Bağışçı (Maskeli)  : ${receipt.donorMasked}`,
-      `İhtiyaç Sahibi     : ${receipt.recipientMasked}`,
-      `TC Kimlik (Maskeli): ${receipt.recipientTcMasked}`,
-      `IBAN (Maskeli)     : ${receipt.maskedIban}`,
-      `Banka / Kayıt      : ${receipt.bankName}`,
-      `Tutar              : ${formatCurrencyTRY(receipt.amount)}`,
-      `Destek Amacı       : ${receipt.purpose}`,
-      `Doğrulama Kodu     : ${receipt.verificationCode}`,
-      '--------------------------------------------------------',
-      '6698 sayılı KVKK uyarınca kişisel veriler maskelenmiştir.',
-    ].join('\n');
-
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${cash.code}-kvkk-dekont.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -200,7 +167,6 @@ export function TrackingPage() {
             record={record}
             copiedCode={copiedCode}
             onCopyCode={handleCopyCode}
-            onDownloadReceipt={handleDownloadReceipt}
           />
         ) : record?.type === 'device' ? (
           <DeviceTrackingView
@@ -218,12 +184,10 @@ function CashTrackingView({
   record,
   copiedCode,
   onCopyCode,
-  onDownloadReceipt,
 }: {
   record: CashDonationRecord;
   copiedCode: boolean;
   onCopyCode: (code: string) => void;
-  onDownloadReceipt: (rec: CashDonationRecord) => void;
 }) {
   return (
     <div className="space-y-8">
@@ -307,38 +271,15 @@ function CashTrackingView({
         data-hc="surface"
         className="printable-document overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <div data-hc="dark" className="flex flex-col justify-between gap-4 bg-[#0F172A] px-6 py-5 text-white sm:flex-row sm:items-center sm:px-8">
-          <div className="flex items-center gap-3">
-            <FileCheck2 className="h-6 w-6 text-blue-300 shrink-0" aria-hidden="true" />
-            <div>
-              <h3 className="font-display text-base font-bold">
-                KVKK Uyumlu Dijital Onay / Dekont Kartı
-              </h3>
-              <p className="text-xs text-slate-300">
-                KVKK kapsamında kişisel veriler korunmaktadır
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 no-print">
-            <button
-              type="button"
-              data-hc="primary"
-              onClick={() => window.print()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0052CC] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
-            >
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              Yazdır / PDF
-            </button>
-            <button
-              type="button"
-              data-hc="dark-outline"
-              onClick={() => onDownloadReceipt(record)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-600 px-3.5 py-2 text-xs font-medium text-slate-100 transition-colors hover:bg-slate-800"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              İndir
-            </button>
+        <div data-hc="dark" className="flex items-center gap-3 bg-[#0F172A] px-6 py-5 text-white sm:px-8">
+          <FileCheck2 className="h-6 w-6 text-blue-300 shrink-0" aria-hidden="true" />
+          <div>
+            <h3 className="font-display text-base font-bold">
+              KVKK Uyumlu Dijital Onay / Dekont Kartı
+            </h3>
+            <p className="text-xs text-slate-300">
+              KVKK kapsamında kişisel veriler korunmaktadır
+            </p>
           </div>
         </div>
 
@@ -445,30 +386,19 @@ function CashTrackingView({
           </div>
 
           {/* Bottom Print / PDF Action */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 no-print">
+          <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between no-print">
             <p className="text-xs text-[#475569]">
-              Resmi A4 çıktı almak veya cihazınıza PDF olarak kaydetmek için aşağıdaki butonu kullanabilirsiniz.
+              Resmi A4 dekont çıktısı almak veya cihazınıza PDF olarak kaydetmek için butonu kullanabilirsiniz.
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-hc="primary"
-                onClick={() => window.print()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
-              >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                Belgeyi Yazdır / PDF İndir
-              </button>
-              <button
-                type="button"
-                data-hc="secondary"
-                onClick={() => onDownloadReceipt(record)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Metin İndir
-              </button>
-            </div>
+            <button
+              type="button"
+              data-hc="primary"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8] sm:w-auto"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Dekont Al / Yazdır
+            </button>
           </div>
         </div>
       </div>
@@ -626,7 +556,7 @@ function DeviceTrackingView({
       </div>
 
       {/* Bottom Print / PDF Action */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 no-print">
+      <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between no-print">
         <p className="text-xs text-[#475569]">
           Kargo ve teslimat adımlarınızı resmi A4 belgesi olarak yazdırabilir veya PDF kaydedebilirsiniz.
         </p>
@@ -634,7 +564,7 @@ function DeviceTrackingView({
           type="button"
           data-hc="primary"
           onClick={() => window.print()}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
+          className="inline-flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8] sm:w-auto"
         >
           <Printer className="h-4 w-4" aria-hidden="true" />
           Belgeyi Yazdır / PDF İndir
