@@ -195,8 +195,8 @@ export const INITIAL_TRACKING_RECORDS: TrackingRecord[] = [
         meta: 'Dekont No: DKT-2026-44109',
       },
       {
-        title: '4. KVKK Uyumlu Dekont Oluşturuldu',
-        description: 'Kişisel veriler 6698 sayılı KVKK kapsamında maskelenerek doğrulanabilir dijital dekontunuz hazırlandı.',
+        title: '4. Dijital Dekont Oluşturuldu',
+        description: 'Doğrulanabilir dijital onay dekontunuz hazırlandı.',
         date: '16 Şubat 2026 · 10:05',
         completed: true,
         current: true,
@@ -212,7 +212,7 @@ export const INITIAL_TRACKING_RECORDS: TrackingRecord[] = [
       amount: 1000,
       purpose: 'Solunum cihazı bakım kiti ve tıbbi sarf desteği',
       bankName: 'Türkiye İş Bankası · Doğrulanmış Transfer',
-      verificationCode: 'KVKK-IYI-8941-2026',
+      verificationCode: 'IYI-ONAY-8941-2026',
     },
   },
   {
@@ -264,7 +264,7 @@ export const INITIAL_TRACKING_RECORDS: TrackingRecord[] = [
         date: '16 Şubat 2026 · 13:22',
         completed: true,
         current: true,
-        meta: 'KVKK Maskeli Teslim Tutanağı Onaylı',
+        meta: 'Teslim Tutanağı Onaylı',
       },
     ],
   },
@@ -281,7 +281,7 @@ export const CHATBOT_QUICK_REPLIES: QuickReply[] = [
   { id: 'device', label: 'Cihaz Bağışı', query: 'Cihaz bağışı nasıl yapılır?' },
   { id: 'cash', label: 'Para Bağışı', query: 'Para bağışı ve güvenli ödeme nasıl yapılır?' },
   { id: 'cargo', label: 'Kargo ve Gönderim', query: 'Kargo bilgisi ve gönderim süreci nasıl işler?' },
-  { id: 'track', label: 'Bağış Takip & KVKK', query: 'Bağışımı nasıl takip ederim ve KVKK dekontu nedir?' },
+  { id: 'track', label: 'Bağış Takip & Dekont', query: 'Bağışımı nasıl takip ederim ve dijital dekont nedir?' },
   { id: 'volunteer', label: 'Gönüllü Ol', query: 'Gönüllü olarak nasıl destek olabilirim?' },
   { id: 'contact', label: 'İletişim Bilgileri', query: 'İletişim bilgileriniz ve adresiniz nedir?' },
 ];

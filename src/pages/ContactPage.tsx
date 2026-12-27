@@ -143,7 +143,7 @@ export function ContactPage() {
                   >
                     <option>Genel Bilgi ve Dayanışma</option>
                     <option>Cihaz Bağışı ve Kargo Gönderimi</option>
-                    <option>Nakdi Destek ve KVKK Dekontu</option>
+                    <option>Nakdi Destek ve Dijital Dekont</option>
                     <option>İhtiyaç Sahibi Başvuru Takibi</option>
                     <option>Kurumsal İş Birliği ve Gönüllülük</option>
                   </select>

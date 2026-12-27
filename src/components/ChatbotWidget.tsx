@@ -14,7 +14,7 @@ interface ChatMessage {
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
   sender: 'bot',
-  text: 'Merhaba! Ben İyilik Ağı Asistanı. Cihaz ve para bağışı, kargo süreci, takip kodları, KVKK dekontu veya merak ettiğiniz her konuda bana serbestçe soru sorabilirsiniz.',
+  text: 'Merhaba! Ben İyilik Ağı Asistanı. Cihaz ve para bağışı, kargo süreci, takip kodları, dijital dekont veya merak ettiğiniz her konuda bana serbestçe soru sorabilirsiniz.',
 };
 
 export function ChatbotWidget() {

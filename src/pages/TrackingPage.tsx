@@ -76,7 +76,7 @@ export function TrackingPage() {
             Bağış Takip Sistemi
           </h1>
           <p className="mt-3 max-w-2xl text-base text-[#475569]">
-            Size verilen takip kodunu girerek nakdi bağış dekontunuzu (KVKK maskeli) veya cihaz bağışınızın kargo adımlarını anlık görüntüleyin.
+            Size verilen takip kodunu girerek dijital bağış dekontunuzu veya cihaz bağışınızın kargo adımlarını anlık görüntüleyin.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -275,10 +275,10 @@ function CashTrackingView({
           <FileCheck2 className="h-6 w-6 text-blue-300 shrink-0" aria-hidden="true" />
           <div>
             <h3 className="font-display text-base font-bold">
-              KVKK Uyumlu Dijital Onay / Dekont Kartı
+              Dijital Onay / Dekont Kartı
             </h3>
             <p className="text-xs text-slate-300">
-              KVKK kapsamında kişisel veriler korunmaktadır
+              Doğrulanmış Dijital Dekont
             </p>
           </div>
         </div>
@@ -291,7 +291,7 @@ function CashTrackingView({
                 İyilik Ağı — Resmi Bağış ve Takip Belgesi
               </p>
               <p className="mt-0.5 text-xs text-[#475569]">
-                Takip Kodu: <strong className="font-mono text-[#0052CC] tabular-nums">{record.code}</strong> · 6698 sayılı KVKK uyumlu kayıt
+                Takip Kodu: <strong className="font-mono text-[#0052CC] tabular-nums">{record.code}</strong> · Doğrulanmış Dijital Kayıt
               </p>
             </div>
           </div>
@@ -351,7 +351,7 @@ function CashTrackingView({
           <div data-hc="surface" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-4 py-3 text-xs text-[#475569]">
             <span className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
-              İşlem Onaylandı · Doğrulandı · KVKK kapsamında kişisel veriler korunmaktadır.
+              İşlem Onaylandı · Doğrulandı · Dijital Dekont
             </span>
             <span className="font-mono font-medium text-[#0F172A]">
               Doğrulama Kodu: {record.receipt.verificationCode}
@@ -428,7 +428,7 @@ function DeviceTrackingView({
             İyilik Ağı — Resmi Bağış ve Takip Belgesi
           </p>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Doğrulanmış Kargo ve Teslimat Kaydı · 6698 sayılı KVKK uyumlu
+            Doğrulanmış Kargo ve Teslimat Kaydı
           </p>
         </div>
       </div>

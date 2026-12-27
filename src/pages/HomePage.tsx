@@ -107,7 +107,7 @@ export function HomePage() {
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0052CC]" aria-hidden="true" />
                   <div>
                     <h3 className="font-display text-base font-semibold text-[#18181B]">
-                      Doğrulanmış ihtiyaç ve KVKK güvencesi
+                      Doğrulanmış ihtiyaç ve şeffaf eşleştirme
                     </h3>
                     <p className="mt-1 text-sm leading-relaxed text-[#475569]">
                       Her başvuru sağlık raporu ve sosyal inceleme ile doğrulanır; bağış dekontlarında kişisel veriler maskelenerek korunur.
@@ -271,7 +271,7 @@ export function HomePage() {
                 Bağışınızın Her Adımını Takip Edin
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#475569] sm:text-base">
-                Takip kodunuzla KVKK kapsamında korunan nakdi bağış dekontunu ve cihaz kargo zaman çizelgesini hemen inceleyebilirsiniz.
+                Takip kodunuzla dijital bağış dekontunu ve cihaz kargo zaman çizelgesini hemen inceleyebilirsiniz.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">

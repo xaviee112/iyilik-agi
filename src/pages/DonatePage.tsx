@@ -815,7 +815,7 @@ export function DonatePage() {
                   Nakdi Bağışınız Onaylandı
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  <strong className="text-[#0F172A] tabular-nums">{formatCurrencyTRY(cashResultAmount)}</strong> tutarındaki bağışınız güvenle işlendi ve doğrulandı. Desteğiniz için teşekkür ederiz; takip kodunuz ile KVKK kapsamında korunan dijital dekontunuzu hemen görüntüleyebilirsiniz.
+                  <strong className="text-[#0F172A] tabular-nums">{formatCurrencyTRY(cashResultAmount)}</strong> tutarındaki bağışınız güvenle işlendi ve doğrulandı. Desteğiniz için teşekkür ederiz; takip kodunuz ile dijital dekontunuzu hemen görüntüleyebilirsiniz.
                 </p>
 
                 <div data-hc="surface" className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5">
@@ -849,7 +849,7 @@ export function DonatePage() {
                     onClick={() => navigate(`/tracking?code=${cashResultCode}`)}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
                   >
-                    Takip ve KVKK Dekontunu Gör
+                    Takip ve Dijital Dekontu Gör
                     <ArrowRight className="h-4 w-4" />
                   </button>
                   <button
@@ -878,7 +878,7 @@ export function DonatePage() {
                   <div data-hc="surface" className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-[#0F172A]">
                     <ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
                     <p className="leading-relaxed">
-                      <strong>256-bit SSL ile korunan güvenli ödeme altyapısı.</strong> Bağışınız güvenle işlenmektedir; kart bilgileriniz uçtan uca şifrelenir ve KVKK kapsamında korunur.
+                      <strong>256-bit SSL ile korunan güvenli ödeme altyapısı.</strong> Bağışınız güvenle işlenmektedir; kart bilgileriniz uçtan uca şifrelenir ve sistemlerimizde saklanmaz.
                     </p>
                   </div>
 
@@ -1071,7 +1071,7 @@ export function DonatePage() {
                   </div>
 
                   <p className="text-xs leading-relaxed text-[#475569]">
-                    İşlem tamamlandığında 6698 sayılı KVKK kapsamında ihtiyaç sahibinin kişisel verileri maskelenerek dijital dekont kartınız otomatik olarak hazırlanır.
+                    İşlem tamamlandığında kişisel veriler gizlenerek doğrulanmış dijital dekont kartınız otomatik olarak hazırlanır.
                   </p>
                 </div>
               </div>

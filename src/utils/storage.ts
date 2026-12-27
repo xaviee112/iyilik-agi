@@ -160,7 +160,7 @@ export function createDeviceDonationRecord(input: {
       },
       {
         title: '5. İhtiyaç Sahibine Teslim Edildi ve Doğrulandı',
-        description: 'KVKK maskeli teslim tutanağı oluşturularak süreç tamamlanır.',
+        description: 'Dijital teslim tutanağı oluşturularak süreç tamamlanır.',
         date: 'Bekleniyor',
         completed: false,
       },
@@ -213,8 +213,8 @@ export function createCashDonationRecord(input: {
         completed: false,
       },
       {
-        title: '4. KVKK Uyumlu Dekont Oluşturuldu',
-        description: 'KVKK kapsamında kişisel verileri korunan dijital onay dekontunuz aşağıda görüntülenmeye hazırdır.',
+        title: '4. Dijital Dekont Oluşturuldu',
+        description: 'Doğrulanmış dijital onay dekontunuz aşağıda görüntülenmeye hazırdır.',
         date: nowStr,
         completed: true,
       },
@@ -229,7 +229,7 @@ export function createCashDonationRecord(input: {
       amount: input.amount,
       purpose: input.purpose,
       bankName: 'Türkiye İş Bankası · Doğrulanmış Ödeme',
-      verificationCode: `KVKK-IYI-${randomDigits(4)}-2026`,
+      verificationCode: `IYI-ONAY-${randomDigits(4)}-2026`,
     },
   };
 

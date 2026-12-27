@@ -31,7 +31,7 @@ export function FaqSection({ compact = false, id = 'sss' }: FaqSectionProps) {
             Sıkça Sorulan Sorular
           </h2>
           <p className="mt-3 text-base text-[#475569]">
-            Cihaz bağışı, kargo süreci, KVKK uyumlu dekont güvenliği ve gönüllülük hakkında en çok sorulan soruların net yanıtları.
+            Cihaz bağışı, kargo süreci, dijital dekont güvenliği ve gönüllülük hakkında en çok sorulan soruların net yanıtları.
           </p>
         </div>
 
