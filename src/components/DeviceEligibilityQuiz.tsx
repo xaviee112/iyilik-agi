@@ -60,11 +60,22 @@ export function DeviceEligibilityQuiz({
 
   const handleSelectCategory = (id: QuizCategory) => {
     setCategory(id);
+    if (id === 'other') {
+      setWorkingStatus(null);
+      setHygieneStatus(null);
+      setStep(4);
+      return;
+    }
     setStep(2);
   };
 
   const handleSelectWorking = (id: WorkingStatus) => {
     setWorkingStatus(id);
+    if (id === 'broken') {
+      setHygieneStatus(null);
+      setStep(4);
+      return;
+    }
     setStep(3);
   };
 
@@ -133,11 +144,13 @@ export function DeviceEligibilityQuiz({
           <div
             key={idx}
             className={`h-1.5 rounded-full transition-colors ${
-              step > idx
-                ? 'bg-emerald-500'
-                : step === idx
-                  ? 'bg-[#0052CC]'
-                  : 'bg-slate-200'
+              step === 4 && !isEligible
+                ? 'bg-amber-400'
+                : step > idx
+                  ? 'bg-emerald-500'
+                  : step === idx
+                    ? 'bg-[#0052CC]'
+                    : 'bg-slate-200'
             }`}
           />
         ))}
