@@ -13,6 +13,7 @@ import { DonatePage } from './pages/DonatePage';
 import { TrackingPage } from './pages/TrackingPage';
 import { ContactPage } from './pages/ContactPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { Analytics } from '@vercel/analytics/react';
 
 function AppRoutes() {
   const { pathname } = useRouter();
@@ -44,6 +45,7 @@ export default function App() {
     <AccessibilityProvider>
       <RouterProvider>
         <AppRoutes />
+        <Analytics />
       </RouterProvider>
     </AccessibilityProvider>
   );
