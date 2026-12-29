@@ -12,6 +12,7 @@ import { HomePage } from './pages/HomePage';
 import { DonatePage } from './pages/DonatePage';
 import { TrackingPage } from './pages/TrackingPage';
 import { ContactPage } from './pages/ContactPage';
+import { CommunityPage } from './pages/CommunityPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { Analytics } from '@vercel/analytics/react';
 
@@ -26,6 +27,8 @@ function AppRoutes() {
     content = <DonatePage />;
   } else if (normalized === '/tracking') {
     content = <TrackingPage />;
+  } else if (normalized === '/sizin-sayenizde') {
+    content = <CommunityPage />;
   } else if (normalized === '/contact') {
     content = <ContactPage />;
   }

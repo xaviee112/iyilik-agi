@@ -29,6 +29,7 @@ import {
 import { useRouter } from '../context/RouterContext';
 import { DeviceEligibilityQuiz } from '../components/DeviceEligibilityQuiz';
 import { ContributionCertificateCard } from '../components/ContributionCertificateCard';
+import { insertPublicDonation } from '../lib/supabase';
 
 type DonateTab = 'device' | 'cash' | 'request';
 
@@ -194,6 +195,12 @@ export function DonatePage() {
       city: deviceCity,
       photoCount: devicePhotos.length,
     });
+    void insertPublicDonation({
+      fullName: deviceFullName.trim(),
+      location: deviceCity,
+      donationType: 'Cihaz Bağışı',
+      detail: `${record.categoryName} (${deviceCondition})`,
+    });
     setDeviceResultCode(record.code);
   };
 
@@ -257,6 +264,12 @@ export function DonatePage() {
         amount: effectiveAmount,
         cardHolderName: cardHolder.trim(),
         purpose: cashPurpose,
+      });
+      void insertPublicDonation({
+        fullName: cardHolder.trim(),
+        location: 'Türkiye',
+        donationType: 'Nakdi Destek',
+        detail: `${formatCurrencyTRY(effectiveAmount)} · ${cashPurpose}`,
       });
       setCashProcessing(false);
       setCashResultAmount(effectiveAmount);

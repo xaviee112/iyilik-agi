@@ -7,6 +7,7 @@ import { AccessibilityMenu } from './AccessibilityMenu';
 const NAV_LINKS = [
   { label: 'Ana Sayfa', to: '/' },
   { label: 'Cihaz Kategorileri', to: '/#kategoriler' },
+  { label: 'Sizin Sayenizde', to: '/sizin-sayenizde' },
   { label: 'Bağış Takip', to: '/tracking' },
   { label: 'Gönüllü Ol', to: '/#gonullu' },
   { label: 'İletişim', to: '/contact' },
@@ -34,7 +35,7 @@ export function Header() {
 
   return (
     <header data-hc="header" className="sticky top-0 z-40 border-b border-slate-200 bg-white no-print">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
         <a
           href="/"
           onClick={(e) => {
@@ -47,7 +48,7 @@ export function Header() {
           <Logo />
         </a>
 
-        <nav className="hidden items-center gap-5 lg:gap-7 md:flex" aria-label="Ana menü">
+        <nav className="hidden items-center gap-4 lg:gap-6 md:flex" aria-label="Ana menü">
           {NAV_LINKS.map((link) => {
             const active = isActive(link.to);
             return (
