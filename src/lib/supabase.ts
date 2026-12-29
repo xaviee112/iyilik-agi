@@ -24,7 +24,15 @@ export interface NewPublicDonationInput {
   detail: string;
 }
 
-export const DEVICE_REQUEST_STATUS_OPTIONS = [
+export const DEVICE_DONATION_STATUS_OPTIONS = [
+  'İnceleniyor',
+  'Kargoya Verildi',
+  'Merkezde',
+  'Kontrol / Sterilizasyon',
+  'Teslim Edildi',
+] as const;
+
+export const EQUIPMENT_REQUEST_STATUS_OPTIONS = [
   'İnceleniyor',
   'Onaylandı',
   'Kargoda',
@@ -33,7 +41,7 @@ export const DEVICE_REQUEST_STATUS_OPTIONS = [
 
 export const CASH_REQUEST_STATUS_OPTIONS = [
   'İnceleniyor',
-  'Onaylandı',
+  'Eşleştirildi',
   'Tamamlandı',
 ] as const;
 
@@ -44,10 +52,11 @@ export const VOLUNTEER_REQUEST_STATUS_OPTIONS = [
   'Tamamlandı',
 ] as const;
 
-export const REQUEST_STATUS_OPTIONS = DEVICE_REQUEST_STATUS_OPTIONS;
+export const REQUEST_STATUS_OPTIONS = EQUIPMENT_REQUEST_STATUS_OPTIONS;
 
 export type RequestStatus =
-  | (typeof DEVICE_REQUEST_STATUS_OPTIONS)[number]
+  | (typeof DEVICE_DONATION_STATUS_OPTIONS)[number]
+  | (typeof EQUIPMENT_REQUEST_STATUS_OPTIONS)[number]
   | (typeof CASH_REQUEST_STATUS_OPTIONS)[number]
   | (typeof VOLUNTEER_REQUEST_STATUS_OPTIONS)[number];
 
@@ -74,7 +83,13 @@ export function getStatusOptionsForRequestType(
   ) {
     return VOLUNTEER_REQUEST_STATUS_OPTIONS;
   }
-  return DEVICE_REQUEST_STATUS_OPTIONS;
+  if (
+    normalizedType.includes('cihaz bağış') ||
+    normalizedCode.startsWith('IYI-CIZ-')
+  ) {
+    return DEVICE_DONATION_STATUS_OPTIONS;
+  }
+  return EQUIPMENT_REQUEST_STATUS_OPTIONS;
 }
 
 export function normalizeStatusForRequestType(
@@ -85,6 +100,13 @@ export function normalizeStatusForRequestType(
   const options = getStatusOptionsForRequestType(requestType, trackingCode);
   if (status && options.includes(status as RequestStatus)) {
     return status as RequestStatus;
+  }
+  // Legacy status mappings
+  if (status === 'Onaylandı' && options.includes('Eşleştirildi')) {
+    return 'Eşleştirildi';
+  }
+  if ((status === 'Onaylandı' || status === 'Kargoda') && options.includes('Kargoya Verildi')) {
+    return 'Kargoya Verildi';
   }
   if (status === 'Teslim Edildi' && options.includes('Tamamlandı')) {
     return 'Tamamlandı';

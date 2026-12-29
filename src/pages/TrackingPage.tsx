@@ -386,46 +386,63 @@ function CashTrackingView({
           </div>
         </div>
 
-        {/* Step-by-step Timeline */}
+        {/* Step-by-step Timeline (3 real-world steps) */}
         <div className="mt-8">
           <h3 className="font-display text-base font-bold text-[#0F172A]">Bağış Süreç Adımları</h3>
-          <ol className="mt-5 space-y-6">
-            {record.steps.map((step, index) => (
-              <li key={step.title} className="relative flex gap-4">
-                {index < record.steps.length - 1 && (
-                  <span
-                    data-hc={step.completed ? 'timeline-line-active' : 'timeline-line-inactive'}
-                    className={`absolute left-[15px] top-9 h-[calc(100%-10px)] w-0.5 ${
-                      step.completed ? 'bg-[#0052CC]' : 'bg-slate-200'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-                <div
-                  data-hc={step.completed ? 'primary' : 'secondary'}
-                  className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
-                    step.completed
-                      ? 'border-[#0052CC] bg-[#0052CC] text-white'
-                      : 'border-slate-300 bg-white text-slate-400'
-                  }`}
-                >
-                  {step.completed ? <CheckCircle2 className="h-4.5 w-4.5" /> : <Clock className="h-4 w-4" />}
-                </div>
-                <div className="min-w-0 flex-1 pb-1">
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h4 className={`font-display text-sm font-semibold ${step.completed ? 'text-[#0F172A]' : 'text-slate-500'}`}>
-                      {step.title}
-                    </h4>
-                    <span className="text-xs text-[#475569] tabular-nums">{step.date}</span>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{step.description}</p>
-                  {step.meta && (
-                    <p className="mt-1.5 font-mono text-xs text-slate-500">{step.meta}</p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+          {(() => {
+            const timelineSteps = record.steps.filter(
+              (s) => !s.title.toLocaleLowerCase('tr-TR').includes('dekont'),
+            );
+            return (
+              <ol className="mt-5 space-y-6">
+                {timelineSteps.map((step, index) => (
+                  <li key={step.title} className="relative flex gap-4">
+                    {index < timelineSteps.length - 1 && (
+                      <span
+                        data-hc={step.completed ? 'timeline-line-active' : 'timeline-line-inactive'}
+                        className={`absolute left-[15px] top-9 h-[calc(100%-10px)] w-0.5 ${
+                          step.completed ? 'bg-[#0052CC]' : 'bg-slate-200'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div
+                      data-hc={step.completed ? 'primary' : 'secondary'}
+                      className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
+                        step.completed
+                          ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                          : 'border-slate-300 bg-white text-slate-400'
+                      }`}
+                    >
+                      {step.completed ? <CheckCircle2 className="h-4.5 w-4.5" /> : <Clock className="h-4 w-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1 pb-1">
+                      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                        <h4 className={`font-display text-sm font-semibold ${step.completed ? 'text-[#0F172A]' : 'text-slate-500'}`}>
+                          {step.title}
+                        </h4>
+                        <span className="text-xs text-[#475569] tabular-nums">{step.date}</span>
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed text-[#475569]">{step.description}</p>
+                      {step.meta && (
+                        <p className="mt-1.5 font-mono text-xs text-slate-500">{step.meta}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            );
+          })()}
+
+          <div
+            data-hc="surface"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-[#0F172A]"
+          >
+            <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <p>
+              Dijital dekontunuz ödeme onayıyla birlikte oluşturuldu ve aşağıda görüntülenmeye hazır.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -880,7 +897,15 @@ function getLiveStatusBadgeClass(status: string): string {
   if (status === 'Teslim Edildi' || status === 'Tamamlandı') {
     return 'border-emerald-200 bg-emerald-50 text-emerald-800';
   }
-  if (status === 'Onaylandı' || status === 'Kargoda' || status === 'İletişime Geçildi') {
+  if (
+    status === 'Onaylandı' ||
+    status === 'Eşleştirildi' ||
+    status === 'Kargoda' ||
+    status === 'Kargoya Verildi' ||
+    status === 'Merkezde' ||
+    status === 'Kontrol / Sterilizasyon' ||
+    status === 'İletişime Geçildi'
+  ) {
     return 'border-blue-200 bg-blue-50 text-[#0052CC]';
   }
   return 'border-amber-200 bg-amber-50 text-amber-800';
@@ -917,24 +942,39 @@ function LiveStatusBanner({ status, code }: { status: string; code: string }) {
   );
 }
 
+const DEVICE_DONATION_STEP_TITLES = [
+  '1. Bağış Kaydı Alındı / Kargo Bekleniyor',
+  '2. Bağışçı Kargoya Verdi',
+  '3. İyilik Ağı Merkezine Ulaştı',
+  '4. Teknik Kontrol ve Hijyen / Sterilizasyon',
+  '5. İhtiyaç Sahibine Ulaştırıldı',
+] as const;
+
 function syncCashRecordWithLiveStatus(
   record: CashDonationRecord,
   live: SupabaseRequestRow,
 ): CashDonationRecord {
   const status = normalizeStatusForRequestType(live.status, live.request_type || 'Nakdi Destek', live.tracking_code);
+  const timelineSteps = record.steps.filter(
+    (s) => !s.title.toLocaleLowerCase('tr-TR').includes('dekont'),
+  );
   const completedMaxIndex =
-    status === 'Tamamlandı' ? record.steps.length - 1 : status === 'Onaylandı' ? 1 : 0;
+    status === 'Tamamlandı'
+      ? timelineSteps.length - 1
+      : status === 'Eşleştirildi'
+        ? Math.min(1, timelineSteps.length - 1)
+        : 0;
   const statusLabel =
     status === 'Tamamlandı'
-      ? 'Tamamlandı · Dekont Hazır'
-      : status === 'Onaylandı'
-        ? 'Onaylandı · İhtiyaç Sahibi Eşleştirildi'
-        : 'İnceleniyor · Bağış Alındı';
+      ? 'Tamamlandı · Yardım Ödemesi Yapıldı'
+      : status === 'Eşleştirildi'
+        ? 'Eşleştirildi · İhtiyaç Sahibi Eşleştirildi'
+        : 'İnceleniyor · Bağış Alındı ve Onaylandı';
 
   return {
     ...record,
     statusLabel,
-    steps: record.steps.map((step, idx) => ({
+    steps: timelineSteps.map((step, idx) => ({
       ...step,
       completed: idx <= completedMaxIndex,
       current: idx === completedMaxIndex,
@@ -949,30 +989,74 @@ function syncDeviceRecordWithLiveStatus(
   const status = normalizeStatusForRequestType(live.status, live.request_type || 'Cihaz Bağışı', live.tracking_code);
   const completedMaxIndex =
     status === 'Teslim Edildi'
-      ? record.steps.length - 1
-      : status === 'Kargoda'
-        ? Math.min(3, record.steps.length - 1)
-        : status === 'Onaylandı'
-          ? Math.min(1, record.steps.length - 1)
-          : 0;
+      ? 4
+      : status === 'Kontrol / Sterilizasyon'
+        ? 3
+        : status === 'Merkezde'
+          ? 2
+          : status === 'Kargoya Verildi'
+            ? 1
+            : 0;
   const statusLabel =
     status === 'Teslim Edildi'
-      ? 'Teslim Edildi ve Doğrulandı'
-      : status === 'Kargoda'
-        ? 'Kargoda · Sevkiyat Sürecinde'
-        : status === 'Onaylandı'
-          ? 'Onaylandı · Merkez Kontrol Sürecinde'
-          : 'İnceleniyor · Kayıt Alındı';
+      ? 'Teslim Edildi · İhtiyaç Sahibine Ulaştırıldı'
+      : status === 'Kontrol / Sterilizasyon'
+        ? 'Kontrol / Sterilizasyon Aşamasında'
+        : status === 'Merkezde'
+          ? 'Merkezde · İyilik Ağı Merkezine Ulaştı'
+          : status === 'Kargoya Verildi'
+            ? 'Kargoya Verildi · Merkeze Doğru Yolda'
+            : 'İnceleniyor · Bağış Kaydı Alındı / Kargo Bekleniyor';
 
   return {
     ...record,
     statusLabel,
     steps: record.steps.map((step, idx) => ({
       ...step,
+      title: DEVICE_DONATION_STEP_TITLES[idx] ?? step.title,
       completed: idx <= completedMaxIndex,
       current: idx === completedMaxIndex,
     })),
   };
+}
+
+function getStageDisplayLabel(
+  stage: string,
+  idx: number,
+  requestType?: string | null,
+  trackingCode?: string | null,
+): string {
+  const normalizedType = (requestType ?? '').toLocaleLowerCase('tr-TR');
+  const normalizedCode = (trackingCode ?? '').trim().toUpperCase();
+
+  const isVolunteer = normalizedType.includes('gönüllü') || normalizedCode.startsWith('GNL-');
+  if (isVolunteer && idx === 0 && stage === 'İnceleniyor') {
+    return 'Başvuru Alındı';
+  }
+
+  const isCash =
+    normalizedType.includes('nakdi') ||
+    normalizedType.includes('para') ||
+    normalizedType.includes('nakit') ||
+    normalizedCode.startsWith('IYI-PAR-') ||
+    normalizedCode.startsWith('IYI-ONL-');
+  if (isCash) {
+    if (stage === 'İnceleniyor') return '1. Bağış Alındı ve Onaylandı';
+    if (stage === 'Eşleştirildi') return '2. İhtiyaç Sahibi Eşleştirildi';
+    if (stage === 'Tamamlandı') return '3. Tıbbi Ekipman / Yardım Ödemesi Yapıldı';
+  }
+
+  const isDeviceDonation =
+    normalizedType.includes('cihaz bağış') || normalizedCode.startsWith('IYI-CIZ-');
+  if (isDeviceDonation) {
+    if (stage === 'İnceleniyor') return '1. Bağış Kaydı Alındı / Kargo Bekleniyor';
+    if (stage === 'Kargoya Verildi') return '2. Bağışçı Kargoya Verdi';
+    if (stage === 'Merkezde') return '3. İyilik Ağı Merkezine Ulaştı';
+    if (stage === 'Kontrol / Sterilizasyon') return '4. Teknik Kontrol ve Hijyen / Sterilizasyon';
+    if (stage === 'Teslim Edildi') return '5. İhtiyaç Sahibine Ulaştırıldı';
+  }
+
+  return stage;
 }
 
 function LiveRpcTrackingView({
@@ -994,10 +1078,17 @@ function LiveRpcTrackingView({
     0,
     stageOptions.findIndex((s) => s === normalizedStatus),
   );
-  const gridColsClass = stageOptions.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4';
-  const isVolunteer =
-    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('gönüllü') ||
-    record.tracking_code.toUpperCase().startsWith('GNL-');
+  const gridColsClass =
+    stageOptions.length === 3
+      ? 'sm:grid-cols-3'
+      : stageOptions.length === 5
+        ? 'sm:grid-cols-2 lg:grid-cols-5'
+        : 'sm:grid-cols-4';
+  const isCash =
+    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('nakdi') ||
+    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('para') ||
+    record.tracking_code.toUpperCase().startsWith('IYI-PAR-') ||
+    record.tracking_code.toUpperCase().startsWith('IYI-ONL-');
 
   return (
     <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
@@ -1071,10 +1162,7 @@ function LiveRpcTrackingView({
           {stageOptions.map((stage, idx) => {
             const completed = idx <= activeIndex;
             const isCurrent = idx === activeIndex;
-            const stageLabel =
-              isVolunteer && idx === 0 && stage === 'İnceleniyor'
-                ? 'Başvuru Alındı'
-                : stage;
+            const stageLabel = getStageDisplayLabel(stage, idx, record.request_type, record.tracking_code);
             return (
               <li
                 key={stage}
@@ -1087,9 +1175,9 @@ function LiveRpcTrackingView({
                       : 'border-slate-200 bg-[#F8FAFC]'
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-start gap-2">
                   <div
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       completed
                         ? 'bg-[#0052CC] text-white'
                         : 'border border-slate-300 bg-white text-slate-400'
@@ -1098,7 +1186,7 @@ function LiveRpcTrackingView({
                     {completed ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : idx + 1}
                   </div>
                   <span
-                    className={`font-display text-sm font-semibold ${
+                    className={`font-display text-xs font-semibold leading-snug sm:text-sm ${
                       completed ? 'text-[#0F172A]' : 'text-slate-500'
                     }`}
                   >
@@ -1109,6 +1197,18 @@ function LiveRpcTrackingView({
             );
           })}
         </ol>
+
+        {isCash && (
+          <div
+            data-hc="surface"
+            className="mt-5 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-[#0F172A]"
+          >
+            <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <p>
+              Dijital dekontunuz ödeme onayıyla birlikte oluşturuldu ve işlem kaydınız doğrulandı.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
