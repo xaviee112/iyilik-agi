@@ -85,7 +85,7 @@ export function detectActionLink(userText: string): ActionLink | undefined {
     }
     return { label: 'Bağış Takip Sayfasına Git', to: '/tracking' };
   }
-  if ((query.includes('para bağış') && !query.includes('cihaz bağış')) || query.includes('nakdi')) {
+  if ((query.includes('para bağış') && !query.includes('cihaz bağış')) || query.includes('nakdi') || query.includes('nakit')) {
     return { label: 'Para Bağışı Sekmesine Git', to: '/donate?tab=cash' };
   }
   if (query.includes('cihaz bağış')) {

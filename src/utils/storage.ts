@@ -6,6 +6,7 @@ import {
   EquipmentCategoryId,
   EquipmentRequestRecord,
   INITIAL_TRACKING_RECORDS,
+  RequestTrackingRecord,
   TrackingRecord,
   VolunteerApplicationRecord,
 } from '../data/platformData';
@@ -239,15 +240,67 @@ export function createCashDonationRecord(input: {
 }
 
 export function saveEquipmentRequest(input: Omit<EquipmentRequestRecord, 'id' | 'createdAt'>): EquipmentRequestRecord {
+  const nowStr = formatTurkishDateTime();
+  const id = `TLP-2026-${randomDigits(4)}`;
   const record: EquipmentRequestRecord = {
     ...input,
-    id: `TLP-2026-${randomDigits(4)}`,
-    createdAt: formatTurkishDateTime(),
+    id,
+    createdAt: nowStr,
   };
+  const category = EQUIPMENT_CATEGORIES.find((c) => c.id === input.categoryId);
+  const trackingRecord: RequestTrackingRecord = {
+    type: 'request',
+    code: id,
+    applicantMasked: maskPersonName(input.fullName),
+    categoryId: input.categoryId,
+    categoryName: category?.name ?? 'Medikal Ekipman',
+    urgency: input.urgency,
+    city: input.city,
+    district: input.district,
+    createdAt: nowStr,
+    description: input.description,
+    reportFileName: input.reportFileName,
+    statusStage: 'Alındı',
+    statusLabel: 'Alındı · İnceleme Sırasında',
+    steps: [
+      {
+        title: '1. Talep Başvurusu Alındı',
+        description: input.reportFileName
+          ? `Başvurunuz ve eklediğiniz belge (${input.reportFileName}) koordinasyon ekibimize iletildi.`
+          : 'Başvurunuz gönüllü koordinasyon ekibimize iletildi ve inceleme sırasına alındı.',
+        date: nowStr,
+        completed: true,
+        current: true,
+        meta: `Başvuru Kodu: ${id} · Öncelik: ${input.urgency}`,
+      },
+      {
+        title: '2. İhtiyaç ve Belge İncelemesi',
+        description: 'Değerlendirme ekibimiz tıbbi ve sosyal ihtiyaç doğrulaması için sizinle iletişime geçecektir.',
+        date: 'Bekleniyor',
+        completed: false,
+      },
+      {
+        title: '3. Onay ve Uygun Cihaz Eşleştirmesi',
+        description: 'Onay sonrasında teknik kontrol ve sterilizasyonu tamamlanmış uygun cihaz eşleştirilecektir.',
+        date: 'Bekleniyor',
+        completed: false,
+      },
+      {
+        title: '4. Teslimat Planlandı ve Ulaştırıldı',
+        description: `${input.city} / ${input.district} adresine teslimat planlandığında bu adım güncellenecektir.`,
+        date: 'Bekleniyor',
+        completed: false,
+      },
+    ],
+  };
+
   try {
     const raw = localStorage.getItem(REQUESTS_STORAGE_KEY);
     const list: EquipmentRequestRecord[] = raw ? JSON.parse(raw) : [];
     localStorage.setItem(REQUESTS_STORAGE_KEY, JSON.stringify([record, ...list]));
+
+    const existingTracking = getStoredCustomRecords();
+    localStorage.setItem(TRACKING_STORAGE_KEY, JSON.stringify([trackingRecord, ...existingTracking]));
   } catch {
     // ignore storage errors
   }

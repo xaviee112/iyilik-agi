@@ -148,7 +148,24 @@ export interface DeviceDonationRecord {
   steps: TrackingStep[];
 }
 
-export type TrackingRecord = CashDonationRecord | DeviceDonationRecord;
+export interface RequestTrackingRecord {
+  type: 'request';
+  code: string;
+  applicantMasked: string;
+  categoryId: EquipmentCategoryId;
+  categoryName: string;
+  urgency: 'Normal' | 'Öncelikli' | 'Acil';
+  city: string;
+  district: string;
+  createdAt: string;
+  description: string;
+  reportFileName?: string;
+  statusLabel: string;
+  statusStage: 'Alındı' | 'İnceleniyor' | 'Onaylandı' | 'Teslimat Planlandı';
+  steps: TrackingStep[];
+}
+
+export type TrackingRecord = CashDonationRecord | DeviceDonationRecord | RequestTrackingRecord;
 
 export interface EquipmentRequestRecord {
   id: string;
@@ -265,6 +282,96 @@ export const INITIAL_TRACKING_RECORDS: TrackingRecord[] = [
         completed: true,
         current: true,
         meta: 'Teslim Tutanağı Onaylı',
+      },
+    ],
+  },
+  {
+    type: 'request',
+    code: 'TLP-2026-418',
+    applicantMasked: 'E*** S****',
+    categoryId: 'respiratory',
+    categoryName: 'Solunum Cihazı',
+    urgency: 'Öncelikli',
+    city: 'İzmir',
+    district: 'Buca',
+    createdAt: '21 Şubat 2026, 14:10',
+    description: 'KOAH hastası yakınımız için ev tipi oksijen konsantratörü ihtiyacı bulunmaktadır; hekim raporu başvuruya eklenmiştir.',
+    reportFileName: 'saglik-kurulu-raporu.pdf',
+    statusStage: 'İnceleniyor',
+    statusLabel: 'İnceleniyor · Sağlık Raporu Değerlendirmede',
+    steps: [
+      {
+        title: '1. Talep Başvurusu Alındı',
+        description: 'Başvuru formu ve sağlık raporu eksiksiz olarak koordinasyon sistemine kaydedildi.',
+        date: '21 Şubat 2026 · 14:10',
+        completed: true,
+        meta: 'Başvuru Kodu: TLP-2026-418',
+      },
+      {
+        title: '2. İhtiyaç ve Belge İncelemesi',
+        description: 'Gönüllü değerlendirme ekibimiz tıbbi/sosyal ihtiyaç doğrulamasını yürütmektedir.',
+        date: '22 Şubat 2026 · 10:30',
+        completed: true,
+        current: true,
+        meta: 'Durum: İnceleniyor',
+      },
+      {
+        title: '3. Onay ve Uygun Cihaz Eşleştirmesi',
+        description: 'Doğrulama tamamlandığında sterilizasyonu yapılmış uygun solunum cihazı eşleştirilecektir.',
+        date: 'Bekleniyor',
+        completed: false,
+      },
+      {
+        title: '4. Teslimat Planlandı ve Ulaştırıldı',
+        description: 'Eşleştirme sonrası anlaşmalı kargo veya gönüllü teslimat bilgisi paylaşılacaktır.',
+        date: 'Bekleniyor',
+        completed: false,
+      },
+    ],
+  },
+  {
+    type: 'request',
+    code: 'TLP-2026-529',
+    applicantMasked: 'H*** D****',
+    categoryId: 'wheelchair',
+    categoryName: 'Tekerlekli Sandalye',
+    urgency: 'Acil',
+    city: 'Ankara',
+    district: 'Çankaya',
+    createdAt: '18 Şubat 2026, 09:35',
+    description: 'Ortopedik rehabilitasyon sürecinde kullanılmak üzere katlanabilir hafif alüminyum manuel tekerlekli sandalye talebi.',
+    reportFileName: 'engel-durumu-belgesi.jpg',
+    statusStage: 'Teslimat Planlandı',
+    statusLabel: 'Teslimat Planlandı · Sevkiyat Hazırlanıyor',
+    steps: [
+      {
+        title: '1. Talep Başvurusu Alındı',
+        description: 'Acil öncelikli cihaz talebi ve destekleyici belge sisteme işlendi.',
+        date: '18 Şubat 2026 · 09:35',
+        completed: true,
+        meta: 'Başvuru Kodu: TLP-2026-529',
+      },
+      {
+        title: '2. İhtiyaç ve Belge İncelemesi',
+        description: 'Başvuru sahibiyle telefon görüşmesi ve belge doğrulaması tamamlandı.',
+        date: '18 Şubat 2026 · 15:20',
+        completed: true,
+        meta: 'Değerlendirme: Onaylandı',
+      },
+      {
+        title: '3. Onay ve Uygun Cihaz Eşleştirmesi',
+        description: 'İzmir Buca merkezinde teknik kontrol ve sterilizasyonu tamamlanan tekerlekli sandalye ayrıldı.',
+        date: '19 Şubat 2026 · 11:45',
+        completed: true,
+        meta: 'Eşleşen Ekipman: Manuel Hafif Şase',
+      },
+      {
+        title: '4. Teslimat Planlandı ve Ulaştırıldı',
+        description: 'Anlaşmalı kargo ile Ankara / Çankaya adresine sevkiyat planlandı; kargo çıkışı 1 iş günü içinde bildirilecektir.',
+        date: '20 Şubat 2026 · 09:00',
+        completed: true,
+        current: true,
+        meta: 'Durum: Teslimat Planlandı',
       },
     ],
   },

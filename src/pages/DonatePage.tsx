@@ -1094,19 +1094,31 @@ export function DonatePage() {
                   Başvurunuz gönüllü koordinasyon ekibimize iletildi. Doğrulama ve eşleştirme için en kısa sürede tarafınızla iletişime geçilecektir.
                 </p>
                 <div data-hc="surface" className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5">
-                  <p className="text-xs font-medium text-[#475569]">Talep Başvuru Numaranız</p>
-                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#0052CC]">
-                    {reqResultId}
-                  </p>
+                  <p className="text-xs font-medium text-[#475569]">Talep Takip Kodunuz</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                    <span className="font-mono text-2xl font-semibold tracking-wider tabular-nums text-[#0052CC]">
+                      {reqResultId}
+                    </span>
+                    <button
+                      type="button"
+                      data-hc="secondary"
+                      onClick={() => handleCopy(reqResultId)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50"
+                    >
+                      {copiedCode === reqResultId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedCode === reqResultId ? 'Kopyalandı' : 'Kopyala'}
+                    </button>
+                  </div>
                 </div>
                 <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
                     data-hc="primary"
-                    onClick={() => navigate('/')}
-                    className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
+                    onClick={() => navigate(`/tracking?code=${reqResultId}`)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
                   >
-                    Ana Sayfaya Dön
+                    Takip Ekranında Görüntüle
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                   <button
                     type="button"

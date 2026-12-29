@@ -2,16 +2,25 @@ import { useEffect, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Copy,
   FileCheck2,
+  FileText,
+  MapPin,
   Package,
   Printer,
   Search,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
-import { CashDonationRecord, CONTACT_INFO, DeviceDonationRecord, TrackingRecord } from '../data/platformData';
+import {
+  CashDonationRecord,
+  CONTACT_INFO,
+  DeviceDonationRecord,
+  RequestTrackingRecord,
+  TrackingRecord,
+} from '../data/platformData';
 import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
 import { useRouter } from '../context/RouterContext';
 import { Logo } from '../components/Logo';
@@ -76,7 +85,7 @@ export function TrackingPage() {
             Bağış Takip Sistemi
           </h1>
           <p className="mt-3 max-w-2xl text-base text-[#475569]">
-            Size verilen takip kodunu girerek dijital bağış dekontunuzu veya cihaz bağışınızın kargo adımlarını anlık görüntüleyin.
+            Size verilen takip kodunu girerek dijital bağış dekontunuzu, cihaz bağışınızın kargo adımlarını veya cihaz talep başvurunuzun güncel durumunu anlık görüntüleyin.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -88,7 +97,7 @@ export function TrackingPage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value.toUpperCase())}
-                placeholder="Örn: IYI-PAR-2026-109 veya IYI-CIZ-2026-842"
+                placeholder="Örn: IYI-PAR-2026-109, IYI-CIZ-2026-842 veya TLP-2026-418"
                 className="min-h-[48px] w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 font-mono text-sm uppercase tracking-wide text-[#0F172A] placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
               />
             </div>
@@ -130,6 +139,32 @@ export function TrackingPage() {
               IYI-CIZ-2026-842
               <span className="font-sans text-[#475569]">· Cihaz Kargo</span>
             </button>
+            <button
+              type="button"
+              data-hc={searchedCode === 'TLP-2026-418' ? 'primary' : 'secondary'}
+              onClick={() => performSearch('TLP-2026-418')}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                searchedCode === 'TLP-2026-418'
+                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+              }`}
+            >
+              TLP-2026-418
+              <span className="font-sans text-[#475569]">· Talep (İnceleniyor)</span>
+            </button>
+            <button
+              type="button"
+              data-hc={searchedCode === 'TLP-2026-529' ? 'primary' : 'secondary'}
+              onClick={() => performSearch('TLP-2026-529')}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                searchedCode === 'TLP-2026-529'
+                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+              }`}
+            >
+              TLP-2026-529
+              <span className="font-sans text-[#475569]">· Talep (Teslimat)</span>
+            </button>
 
             {customRecords.slice(0, 3).map((item) => (
               <button
@@ -170,6 +205,12 @@ export function TrackingPage() {
           />
         ) : record?.type === 'device' ? (
           <DeviceTrackingView
+            record={record}
+            copiedCode={copiedCode}
+            onCopyCode={handleCopyCode}
+          />
+        ) : record?.type === 'request' ? (
+          <RequestTrackingView
             record={record}
             copiedCode={copiedCode}
             onCopyCode={handleCopyCode}
@@ -560,6 +601,153 @@ function DeviceTrackingView({
           <Printer className="h-4 w-4" aria-hidden="true" />
           Belgeyi Yazdır / PDF İndir
         </button>
+      </div>
+    </div>
+  );
+}
+
+function RequestTrackingView({
+  record,
+  copiedCode,
+  onCopyCode,
+}: {
+  record: RequestTrackingRecord;
+  copiedCode: boolean;
+  onCopyCode: (code: string) => void;
+}) {
+  const stageBadgeClass =
+    record.statusStage === 'Teslimat Planlandı' || record.statusStage === 'Onaylandı'
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+      : record.statusStage === 'İnceleniyor'
+        ? 'border-blue-200 bg-blue-50 text-[#0052CC]'
+        : 'border-amber-200 bg-amber-50 text-amber-800';
+
+  const urgencyBadgeClass =
+    record.urgency === 'Acil'
+      ? 'border-red-200 bg-red-50 text-red-700'
+      : record.urgency === 'Öncelikli'
+        ? 'border-blue-200 bg-blue-50 text-[#0052CC]'
+        : 'border-slate-200 bg-slate-100 text-[#475569]';
+
+  return (
+    <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-medium text-[#475569]">
+            Cihaz Talep Başvurusu · {record.createdAt}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <h2 className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
+              {record.code}
+            </h2>
+            <button
+              type="button"
+              data-hc="secondary"
+              onClick={() => onCopyCode(record.code)}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]"
+            >
+              {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedCode ? 'Kopyalandı' : 'Kopyala'}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${stageBadgeClass}`}>
+              {record.statusStage}
+            </span>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${urgencyBadgeClass}`}>
+              {record.urgency}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-[#475569] sm:text-right">{record.statusLabel}</p>
+        </div>
+      </div>
+
+      {/* Metadata Grid */}
+      <div data-hc="surface" className="mt-6 grid gap-4 rounded-xl bg-[#F8FAFC] p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-xs text-[#475569]">Talep Edilen Cihaz</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <ClipboardList className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <span className="truncate">{record.categoryName}</span>
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Başvuru Sahibi</p>
+          <p className="mt-1 font-mono font-semibold text-[#0F172A]">
+            {record.applicantMasked}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Konum</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <span className="truncate">{record.city} / {record.district}</span>
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Destekleyici Belge</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <FileText className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <span className="truncate">
+              {record.reportFileName ? record.reportFileName : 'Belge eklenmedi'}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-5 text-sm leading-relaxed text-[#475569]">
+        <strong className="font-medium text-[#18181B]">Kısa Açıklama:</strong> {record.description}
+      </p>
+
+      {/* 4-Step Request Timeline */}
+      <div className="mt-8 border-t border-slate-200 pt-7">
+        <h3 className="font-display text-base font-bold text-[#0F172A]">
+          Talep Değerlendirme ve Teslimat Süreci
+        </h3>
+        <ol className="mt-6 space-y-6">
+          {record.steps.map((step, index) => (
+            <li key={step.title} className="relative flex gap-4">
+              {index < record.steps.length - 1 && (
+                <span
+                  data-hc={step.completed ? 'timeline-line-active' : 'timeline-line-inactive'}
+                  className={`absolute left-[15px] top-9 h-[calc(100%-10px)] w-0.5 ${
+                    step.completed ? 'bg-[#0052CC]' : 'bg-slate-200'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <div
+                data-hc={step.completed ? 'primary' : 'secondary'}
+                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
+                  step.completed
+                    ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                    : 'border-slate-300 bg-white text-slate-400'
+                }`}
+              >
+                {step.completed ? <CheckCircle2 className="h-4.5 w-4.5" /> : <Clock className="h-4 w-4" />}
+              </div>
+              <div className="min-w-0 flex-1 pb-1">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                  <h4
+                    className={`font-display text-sm font-semibold ${
+                      step.completed ? 'text-[#0F172A]' : 'text-slate-500'
+                    }`}
+                  >
+                    {step.title}
+                  </h4>
+                  <span className="text-xs text-[#475569] tabular-nums">{step.date}</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-[#475569]">{step.description}</p>
+                {step.meta && (
+                  <p className="mt-1.5 font-mono text-xs text-slate-500">{step.meta}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );
