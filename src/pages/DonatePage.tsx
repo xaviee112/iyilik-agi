@@ -30,6 +30,18 @@ import { useRouter } from '../context/RouterContext';
 import { DeviceEligibilityQuiz } from '../components/DeviceEligibilityQuiz';
 import { ContributionCertificateCard } from '../components/ContributionCertificateCard';
 import { insertPublicDonation, insertTrackingRequest } from '../lib/supabase';
+import {
+  formatCardExpiryInput,
+  formatCardNumberInput,
+  formatTurkishPhoneInput,
+  isAmexCard,
+  validateCardCvv,
+  validateCardExpiry,
+  validateCardNumber,
+  validateEmail,
+  validateFullName,
+  validateTurkishPhone,
+} from '../utils/validation';
 
 type DonateTab = 'device' | 'cash' | 'request';
 
@@ -37,19 +49,6 @@ const PRESET_AMOUNTS = [250, 500, 1000];
 const CONDITION_OPTIONS = ['Sıfır', 'Az Kullanılmış', 'Bakımlı'] as const;
 const DELIVERY_OPTIONS = ['Anlaşmalı Kargo ile Gönderim', 'Elden Teslim'] as const;
 const URGENCY_OPTIONS: Array<'Normal' | 'Öncelikli' | 'Acil'> = ['Normal', 'Öncelikli', 'Acil'];
-
-function formatCardNumber(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 16);
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-}
-
-function formatExpiry(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 4);
-  if (digits.length >= 3) {
-    return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  }
-  return digits;
-}
 
 export function DonatePage() {
   const { navigate, getQueryParam } = useRouter();
@@ -181,16 +180,23 @@ export function DonatePage() {
 
   const handleDeviceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deviceFullName.trim() || !devicePhone.trim() || !deviceEmail.trim() || !deviceDescription.trim()) {
-      setDeviceError('Lütfen ad soyad, telefon, e-posta ve cihaz açıklaması alanlarını eksiksiz doldurun.');
+    const nameCheck = validateFullName(deviceFullName);
+    if (!nameCheck.valid) {
+      setDeviceError(nameCheck.error!);
       return;
     }
-    if (devicePhone.replace(/\D/g, '').length < 10) {
-      setDeviceError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+    const phoneCheck = validateTurkishPhone(devicePhone);
+    if (!phoneCheck.valid) {
+      setDeviceError(phoneCheck.error!);
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deviceEmail.trim())) {
-      setDeviceError('Lütfen geçerli bir e-posta adresi girin.');
+    const emailCheck = validateEmail(deviceEmail);
+    if (!emailCheck.valid) {
+      setDeviceError(emailCheck.error!);
+      return;
+    }
+    if (!deviceDescription.trim()) {
+      setDeviceError('Lütfen cihaz açıklaması alanını eksiksiz doldurun.');
       return;
     }
     setDeviceError('');
@@ -269,29 +275,34 @@ export function DonatePage() {
       setCashError('Lütfen en az 50 TL tutarında geçerli bir bağış miktarı seçin.');
       return;
     }
-    const cleanCard = cardNumber.replace(/\D/g, '');
-    if (!cardHolder.trim()) {
-      setCashError('Lütfen kart sahibi adını ve soyadını girin.');
+    const nameCheck = validateFullName(cardHolder);
+    if (!nameCheck.valid) {
+      setCashError(nameCheck.error!);
       return;
     }
-    if (!cashPhone.trim() || cashPhone.replace(/\D/g, '').length < 10) {
-      setCashError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+    const phoneCheck = validateTurkishPhone(cashPhone);
+    if (!phoneCheck.valid) {
+      setCashError(phoneCheck.error!);
       return;
     }
-    if (!cashEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cashEmail.trim())) {
-      setCashError('Lütfen geçerli bir e-posta adresi girin.');
+    const emailCheck = validateEmail(cashEmail);
+    if (!emailCheck.valid) {
+      setCashError(emailCheck.error!);
       return;
     }
-    if (cleanCard.length < 16) {
-      setCashError('Lütfen geçerli 16 haneli kart numarasını girin.');
+    const cardCheck = validateCardNumber(cardNumber);
+    if (!cardCheck.valid) {
+      setCashError(cardCheck.error!);
       return;
     }
-    if (cardExpiry.length < 5) {
-      setCashError('Lütfen geçerli bir son kullanma tarihi (AA/YY) girin.');
+    const expiryCheck = validateCardExpiry(cardExpiry);
+    if (!expiryCheck.valid) {
+      setCashError(expiryCheck.error!);
       return;
     }
-    if (cardCvv.replace(/\D/g, '').length < 3) {
-      setCashError('Lütfen 3 haneli CVV güvenlik kodunu girin.');
+    const cvvCheck = validateCardCvv(cardCvv, cardNumber);
+    if (!cvvCheck.valid) {
+      setCashError(cvvCheck.error!);
       return;
     }
 
@@ -396,16 +407,23 @@ export function DonatePage() {
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reqName.trim() || !reqPhone.trim() || !reqEmail.trim() || !reqDistrict.trim() || !reqDesc.trim()) {
-      setReqError('Lütfen ad soyad, telefon, e-posta, ilçe ve ihtiyaç açıklaması alanlarını eksiksiz doldurun.');
+    const nameCheck = validateFullName(reqName);
+    if (!nameCheck.valid) {
+      setReqError(nameCheck.error!);
       return;
     }
-    if (reqPhone.replace(/\D/g, '').length < 10) {
-      setReqError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+    const phoneCheck = validateTurkishPhone(reqPhone);
+    if (!phoneCheck.valid) {
+      setReqError(phoneCheck.error!);
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reqEmail.trim())) {
-      setReqError('Lütfen geçerli bir e-posta adresi girin.');
+    const emailCheck = validateEmail(reqEmail);
+    if (!emailCheck.valid) {
+      setReqError(emailCheck.error!);
+      return;
+    }
+    if (!reqDistrict.trim() || !reqDesc.trim()) {
+      setReqError('Lütfen ilçe ve ihtiyaç açıklaması alanlarını eksiksiz doldurun.');
       return;
     }
     setReqError('');
@@ -854,9 +872,11 @@ export function DonatePage() {
                     <input
                       id="device-phone"
                       type="tel"
+                      inputMode="tel"
                       required
+                      maxLength={14}
                       value={devicePhone}
-                      onChange={(e) => setDevicePhone(e.target.value)}
+                      onChange={(e) => setDevicePhone(formatTurkishPhoneInput(e.target.value))}
                       placeholder="05XX XXX XX XX"
                       className={inputClass}
                     />
@@ -1083,9 +1103,11 @@ export function DonatePage() {
                         <input
                           id="cash-phone"
                           type="tel"
+                          inputMode="tel"
                           required
+                          maxLength={14}
                           value={cashPhone}
-                          onChange={(e) => setCashPhone(e.target.value)}
+                          onChange={(e) => setCashPhone(formatTurkishPhoneInput(e.target.value))}
                           placeholder="05XX XXX XX XX"
                           className={inputClass}
                         />
@@ -1110,9 +1132,15 @@ export function DonatePage() {
                         id="card-number"
                         type="text"
                         inputMode="numeric"
+                        maxLength={19}
                         value={cardNumber}
-                        onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                        placeholder="4500 1234 5678 9010"
+                        onChange={(e) => {
+                          const formatted = formatCardNumberInput(e.target.value);
+                          setCardNumber(formatted);
+                          const maxCvv = isAmexCard(formatted) ? 4 : 3;
+                          setCardCvv((prev) => prev.slice(0, maxCvv));
+                        }}
+                        placeholder="4242 4242 4242 4242"
                         className={`${inputClass} font-mono tabular-nums`}
                       />
                     </div>
@@ -1124,8 +1152,9 @@ export function DonatePage() {
                           id="card-expiry"
                           type="text"
                           inputMode="numeric"
+                          maxLength={5}
                           value={cardExpiry}
-                          onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
+                          onChange={(e) => setCardExpiry(formatCardExpiryInput(e.target.value))}
                           placeholder="08/28"
                           className={`${inputClass} font-mono tabular-nums`}
                         />
@@ -1136,10 +1165,13 @@ export function DonatePage() {
                           id="card-cvv"
                           type="text"
                           inputMode="numeric"
-                          maxLength={3}
+                          maxLength={isAmexCard(cardNumber) ? 4 : 3}
                           value={cardCvv}
-                          onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                          placeholder="123"
+                          onChange={(e) => {
+                            const maxLen = isAmexCard(cardNumber) ? 4 : 3;
+                            setCardCvv(e.target.value.replace(/\D/g, '').slice(0, maxLen));
+                          }}
+                          placeholder={isAmexCard(cardNumber) ? '1234' : '123'}
                           className={`${inputClass} font-mono tabular-nums`}
                         />
                       </div>
@@ -1298,9 +1330,11 @@ export function DonatePage() {
                     <input
                       id="req-phone"
                       type="tel"
+                      inputMode="tel"
                       required
+                      maxLength={14}
                       value={reqPhone}
-                      onChange={(e) => setReqPhone(e.target.value)}
+                      onChange={(e) => setReqPhone(formatTurkishPhoneInput(e.target.value))}
                       placeholder="05XX XXX XX XX"
                       className={inputClass}
                     />

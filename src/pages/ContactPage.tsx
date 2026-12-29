@@ -14,6 +14,7 @@ import { CONTACT_INFO } from '../data/platformData';
 import { saveContactMessage } from '../utils/storage';
 import { insertContactMessage } from '../lib/supabase';
 import { FaqSection } from '../components/FaqSection';
+import { validateEmail, validateFullName } from '../utils/validation';
 
 export function ContactPage() {
   const [fullName, setFullName] = useState('');
@@ -35,13 +36,18 @@ export function ContactPage() {
     e.preventDefault();
     if (submitting) return;
 
-    if (!fullName.trim() || !email.trim() || !subject.trim() || !message.trim()) {
-      setError('Lütfen tüm form alanlarını eksiksiz doldurun.');
+    const nameCheck = validateFullName(fullName);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error!);
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setError('Lütfen geçerli bir e-posta adresi girin.');
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error!);
+      return;
+    }
+    if (!subject.trim() || !message.trim()) {
+      setError('Lütfen konu ve mesaj alanlarını eksiksiz doldurun.');
       return;
     }
     if (message.trim().length < 10) {

@@ -4,6 +4,12 @@ import { VOLUNTEER_AREAS, VolunteerArea } from '../data/platformData';
 import { saveMyVolunteerCode, saveVolunteerApplication } from '../utils/storage';
 import { insertTrackingRequest } from '../lib/supabase';
 import { useRouter } from '../context/RouterContext';
+import {
+  formatTurkishPhoneInput,
+  validateEmail,
+  validateFullName,
+  validateTurkishPhone,
+} from '../utils/validation';
 
 interface VolunteerModalProps {
   open: boolean;
@@ -52,17 +58,19 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim() || !email.trim()) {
-      setError('Lütfen ad soyad, telefon ve e-posta alanlarını eksiksiz doldurun.');
+    const nameCheck = validateFullName(fullName);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error!);
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setError('Lütfen geçerli bir e-posta adresi girin.');
+    const phoneCheck = validateTurkishPhone(phone);
+    if (!phoneCheck.valid) {
+      setError(phoneCheck.error!);
       return;
     }
-    if (phone.replace(/\D/g, '').length < 10) {
-      setError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error!);
       return;
     }
 
@@ -218,8 +226,10 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
                 <input
                   id="vol-phone"
                   type="tel"
+                  inputMode="tel"
+                  maxLength={14}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(formatTurkishPhoneInput(e.target.value))}
                   placeholder="05XX XXX XX XX"
                   className={inputClass}
                 />
