@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, HandHeart, X } from 'lucide-react';
 import { VOLUNTEER_AREAS, VolunteerArea } from '../data/platformData';
 import { saveVolunteerApplication } from '../utils/storage';
+import { insertTrackingRequest } from '../lib/supabase';
 
 interface VolunteerModalProps {
   open: boolean;
@@ -56,13 +57,34 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
     }
 
     setError('');
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedEmail = email.trim();
+    const trimmedNote = note.trim();
+
     const saved = saveVolunteerApplication({
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
+      fullName: trimmedName,
+      phone: trimmedPhone,
+      email: trimmedEmail,
       area,
-      note: note.trim(),
+      note: trimmedNote,
     });
+
+    void insertTrackingRequest({
+      trackingCode: saved.id,
+      requesterName: trimmedName,
+      phone: trimmedPhone,
+      email: trimmedEmail,
+      location: 'İzmir / Buca Koordinasyon Merkezi',
+      requestType: 'Gönüllü Başvurusu',
+      detail: trimmedNote ? `${area} — ${trimmedNote}` : `${area} alanında gönüllü başvurusu`,
+      extraInfo: {
+        area,
+        ...(trimmedNote ? { note: trimmedNote } : {}),
+      },
+      status: 'İnceleniyor',
+    });
+
     setSubmittedRef(saved.id);
     setFullName('');
     setPhone('');

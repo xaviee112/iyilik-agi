@@ -50,6 +50,8 @@ const EXTRA_INFO_LABELS: Record<string, string> = {
   city: 'Şehir',
   district: 'İlçe',
   reportFileName: 'Yüklenen Belge',
+  area: 'Destek Alanı',
+  note: 'Gönüllü Notu',
 };
 
 function parseExtraInfo(raw: SupabaseRequestRow['extra_info']): Array<[string, string]> {
