@@ -27,7 +27,7 @@ import {
   adminSetMessageRead,
   adminUpdateRequestStatus,
   fetchPublicDonations,
-  REQUEST_STATUS_OPTIONS,
+  getStatusOptionsForRequestType,
   supabase,
   type PublicDonationRow,
   type RequestStatus,
@@ -521,6 +521,10 @@ export function AdminPage() {
                   requests.map((row) => {
                     const isBusy = busyKey === `req-${row.id}`;
                     const extraEntries = parseExtraInfo(row.extra_info);
+                    const baseStatusOptions = getStatusOptionsForRequestType(row.request_type);
+                    const statusOptions = baseStatusOptions.includes(row.status as RequestStatus)
+                      ? baseStatusOptions
+                      : [...baseStatusOptions, row.status as RequestStatus];
                     return (
                       <div
                         key={String(row.id ?? row.tracking_code)}
@@ -554,7 +558,7 @@ export function AdminPage() {
                               }
                               className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 disabled:opacity-60"
                             >
-                              {REQUEST_STATUS_OPTIONS.map((opt) => (
+                              {statusOptions.map((opt) => (
                                 <option key={opt} value={opt}>
                                   {opt}
                                 </option>

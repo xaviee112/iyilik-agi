@@ -25,8 +25,8 @@ import {
 import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
 import {
   fetchRequestStatusByCode,
+  getStatusOptionsForRequestType,
   maskDonorNameForFeed,
-  REQUEST_STATUS_OPTIONS,
   type SupabaseRequestRow,
 } from '../lib/supabase';
 import { useRouter } from '../context/RouterContext';
@@ -820,10 +820,10 @@ function RequestTrackingView({
 }
 
 function getLiveStatusBadgeClass(status: string): string {
-  if (status === 'Teslim Edildi') {
+  if (status === 'Teslim Edildi' || status === 'Tamamlandı') {
     return 'border-emerald-200 bg-emerald-50 text-emerald-800';
   }
-  if (status === 'Onaylandı' || status === 'Kargoda') {
+  if (status === 'Onaylandı' || status === 'Kargoda' || status === 'İletişime Geçildi') {
     return 'border-blue-200 bg-blue-50 text-[#0052CC]';
   }
   return 'border-amber-200 bg-amber-50 text-amber-800';
@@ -869,10 +869,12 @@ function LiveRpcTrackingView({
   copiedCode: boolean;
   onCopyCode: (code: string) => void;
 }) {
+  const stageOptions = getStatusOptionsForRequestType(record.request_type);
   const activeIndex = Math.max(
     0,
-    REQUEST_STATUS_OPTIONS.findIndex((s) => s === record.status),
+    stageOptions.findIndex((s) => s === record.status),
   );
+  const gridColsClass = stageOptions.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4';
 
   return (
     <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
@@ -937,13 +939,13 @@ function LiveRpcTrackingView({
         </p>
       )}
 
-      {/* 4-Stage Live Status Stepper */}
+      {/* Dynamic Live Status Stepper */}
       <div className="mt-8 border-t border-slate-200 pt-7">
         <h3 className="font-display text-base font-bold text-[#0F172A]">
           Güncel Süreç Aşamaları
         </h3>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-4">
-          {REQUEST_STATUS_OPTIONS.map((stage, idx) => {
+        <ol className={`mt-5 grid gap-3 ${gridColsClass}`}>
+          {stageOptions.map((stage, idx) => {
             const completed = idx <= activeIndex;
             const isCurrent = idx === activeIndex;
             return (

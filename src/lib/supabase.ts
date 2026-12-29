@@ -24,14 +24,45 @@ export interface NewPublicDonationInput {
   detail: string;
 }
 
-export const REQUEST_STATUS_OPTIONS = [
+export const DEVICE_REQUEST_STATUS_OPTIONS = [
   'İnceleniyor',
   'Onaylandı',
   'Kargoda',
   'Teslim Edildi',
 ] as const;
 
-export type RequestStatus = (typeof REQUEST_STATUS_OPTIONS)[number];
+export const CASH_REQUEST_STATUS_OPTIONS = [
+  'İnceleniyor',
+  'Onaylandı',
+  'Tamamlandı',
+] as const;
+
+export const VOLUNTEER_REQUEST_STATUS_OPTIONS = [
+  'İnceleniyor',
+  'Onaylandı',
+  'İletişime Geçildi',
+  'Tamamlandı',
+] as const;
+
+export const REQUEST_STATUS_OPTIONS = DEVICE_REQUEST_STATUS_OPTIONS;
+
+export type RequestStatus =
+  | (typeof DEVICE_REQUEST_STATUS_OPTIONS)[number]
+  | (typeof CASH_REQUEST_STATUS_OPTIONS)[number]
+  | (typeof VOLUNTEER_REQUEST_STATUS_OPTIONS)[number];
+
+export function getStatusOptionsForRequestType(
+  requestType?: string | null,
+): readonly RequestStatus[] {
+  const normalized = (requestType ?? '').toLocaleLowerCase('tr-TR');
+  if (normalized.includes('nakdi') || normalized.includes('para') || normalized.includes('nakit')) {
+    return CASH_REQUEST_STATUS_OPTIONS;
+  }
+  if (normalized.includes('gönüllü') || normalized.includes('gonullu')) {
+    return VOLUNTEER_REQUEST_STATUS_OPTIONS;
+  }
+  return DEVICE_REQUEST_STATUS_OPTIONS;
+}
 
 export interface SupabaseRequestRow {
   id?: string | number;

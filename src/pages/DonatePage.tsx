@@ -104,6 +104,7 @@ export function DonatePage() {
   const [deviceDelivery, setDeviceDelivery] = useState<string>('Anlaşmalı Kargo ile Gönderim');
   const [deviceFullName, setDeviceFullName] = useState('');
   const [devicePhone, setDevicePhone] = useState('');
+  const [deviceEmail, setDeviceEmail] = useState('');
   const [deviceCity, setDeviceCity] = useState('İzmir');
   const [deviceError, setDeviceError] = useState('');
   const [deviceResultCode, setDeviceResultCode] = useState<string | null>(null);
@@ -180,8 +181,16 @@ export function DonatePage() {
 
   const handleDeviceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deviceFullName.trim() || !devicePhone.trim() || !deviceDescription.trim()) {
-      setDeviceError('Lütfen ad soyad, telefon ve cihaz açıklaması alanlarını eksiksiz doldurun.');
+    if (!deviceFullName.trim() || !devicePhone.trim() || !deviceEmail.trim() || !deviceDescription.trim()) {
+      setDeviceError('Lütfen ad soyad, telefon, e-posta ve cihaz açıklaması alanlarını eksiksiz doldurun.');
+      return;
+    }
+    if (devicePhone.replace(/\D/g, '').length < 10) {
+      setDeviceError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deviceEmail.trim())) {
+      setDeviceError('Lütfen geçerli bir e-posta adresi girin.');
       return;
     }
     setDeviceError('');
@@ -205,6 +214,7 @@ export function DonatePage() {
       trackingCode: record.code,
       requesterName: deviceFullName.trim(),
       phone: devicePhone.trim(),
+      email: deviceEmail.trim(),
       location: deviceCity,
       requestType: 'Cihaz Bağışı',
       detail: `${record.categoryName} (${deviceCondition}) — ${deviceDescription.trim()}`,
@@ -228,6 +238,7 @@ export function DonatePage() {
     setDeviceDescription('');
     setDeviceFullName('');
     setDevicePhone('');
+    setDeviceEmail('');
     setDeviceResultCode(null);
     setDeviceError('');
   };
@@ -236,6 +247,8 @@ export function DonatePage() {
   const [selectedPreset, setSelectedPreset] = useState<number | 'custom'>(500);
   const [customAmount, setCustomAmount] = useState('');
   const [cashPurpose, setCashPurpose] = useState('Genel Medikal Ekipman ve Bakım Havuzu');
+  const [cashPhone, setCashPhone] = useState('');
+  const [cashEmail, setCashEmail] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -259,6 +272,14 @@ export function DonatePage() {
     const cleanCard = cardNumber.replace(/\D/g, '');
     if (!cardHolder.trim()) {
       setCashError('Lütfen kart sahibi adını ve soyadını girin.');
+      return;
+    }
+    if (!cashPhone.trim() || cashPhone.replace(/\D/g, '').length < 10) {
+      setCashError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+      return;
+    }
+    if (!cashEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cashEmail.trim())) {
+      setCashError('Lütfen geçerli bir e-posta adresi girin.');
       return;
     }
     if (cleanCard.length < 16) {
@@ -291,6 +312,8 @@ export function DonatePage() {
       void insertTrackingRequest({
         trackingCode: record.code,
         requesterName: cardHolder.trim(),
+        phone: cashPhone.trim(),
+        email: cashEmail.trim(),
         location: 'Türkiye',
         requestType: 'Nakdi Destek',
         detail: `${formatCurrencyTRY(effectiveAmount)} · ${cashPurpose}`,
@@ -308,6 +331,8 @@ export function DonatePage() {
   };
 
   const resetCashForm = () => {
+    setCashPhone('');
+    setCashEmail('');
     setCardHolder('');
     setCardNumber('');
     setCardExpiry('');
@@ -319,6 +344,7 @@ export function DonatePage() {
   // --- Tab 3: Equipment Request State ---
   const [reqName, setReqName] = useState('');
   const [reqPhone, setReqPhone] = useState('');
+  const [reqEmail, setReqEmail] = useState('');
   const [reqCity, setReqCity] = useState('İzmir');
   const [reqDistrict, setReqDistrict] = useState('');
   const [requestCategory, setRequestCategory] = useState<EquipmentCategoryId>(validCategory);
@@ -370,8 +396,16 @@ export function DonatePage() {
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reqName.trim() || !reqPhone.trim() || !reqDistrict.trim() || !reqDesc.trim()) {
-      setReqError('Lütfen ad soyad, telefon, ilçe ve ihtiyaç açıklaması alanlarını doldurun.');
+    if (!reqName.trim() || !reqPhone.trim() || !reqEmail.trim() || !reqDistrict.trim() || !reqDesc.trim()) {
+      setReqError('Lütfen ad soyad, telefon, e-posta, ilçe ve ihtiyaç açıklaması alanlarını eksiksiz doldurun.');
+      return;
+    }
+    if (reqPhone.replace(/\D/g, '').length < 10) {
+      setReqError('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reqEmail.trim())) {
+      setReqError('Lütfen geçerli bir e-posta adresi girin.');
       return;
     }
     setReqError('');
@@ -391,6 +425,7 @@ export function DonatePage() {
       trackingCode: saved.id,
       requesterName: reqName.trim(),
       phone: reqPhone.trim(),
+      email: reqEmail.trim(),
       location: `${reqCity} / ${reqDistrict.trim()}`,
       requestType: 'Cihaz Talebi',
       detail: `${reqCategoryName} (${reqUrgency}) — ${reqDesc.trim()}`,
@@ -409,6 +444,7 @@ export function DonatePage() {
   const resetRequestForm = () => {
     setReqName('');
     setReqPhone('');
+    setReqEmail('');
     setReqDistrict('');
     setReqDesc('');
     setReqReport(null);
@@ -800,12 +836,13 @@ export function DonatePage() {
                 </div>
 
                 {/* Contact Details */}
-                <div className="grid gap-5 border-t border-slate-200 pt-6 md:grid-cols-3">
+                <div className="grid gap-5 border-t border-slate-200 pt-6 md:grid-cols-2">
                   <div>
                     <label htmlFor="device-name" className={labelClass}>Ad Soyad</label>
                     <input
                       id="device-name"
                       type="text"
+                      required
                       value={deviceFullName}
                       onChange={(e) => setDeviceFullName(e.target.value)}
                       placeholder="Örn: Mehmet Demir"
@@ -817,9 +854,22 @@ export function DonatePage() {
                     <input
                       id="device-phone"
                       type="tel"
+                      required
                       value={devicePhone}
                       onChange={(e) => setDevicePhone(e.target.value)}
                       placeholder="05XX XXX XX XX"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="device-email" className={labelClass}>E-posta</label>
+                    <input
+                      id="device-email"
+                      type="email"
+                      required
+                      value={deviceEmail}
+                      onChange={(e) => setDeviceEmail(e.target.value)}
+                      placeholder="ornek@eposta.com"
                       className={inputClass}
                     />
                   </div>
@@ -1019,11 +1069,39 @@ export function DonatePage() {
                       <input
                         id="card-holder"
                         type="text"
+                        required
                         value={cardHolder}
                         onChange={(e) => setCardHolder(e.target.value)}
                         placeholder="Örn: Zeynep Kaya"
                         className={inputClass}
                       />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="cash-phone" className={labelClass}>Telefon Numarası</label>
+                        <input
+                          id="cash-phone"
+                          type="tel"
+                          required
+                          value={cashPhone}
+                          onChange={(e) => setCashPhone(e.target.value)}
+                          placeholder="05XX XXX XX XX"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="cash-email" className={labelClass}>E-posta</label>
+                        <input
+                          id="cash-email"
+                          type="email"
+                          required
+                          value={cashEmail}
+                          onChange={(e) => setCashEmail(e.target.value)}
+                          placeholder="ornek@eposta.com"
+                          className={inputClass}
+                        />
+                      </div>
                     </div>
 
                     <div>
@@ -1202,12 +1280,13 @@ export function DonatePage() {
                   </p>
                 </div>
 
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-3">
                   <div>
                     <label htmlFor="req-name" className={labelClass}>Ad Soyad</label>
                     <input
                       id="req-name"
                       type="text"
+                      required
                       value={reqName}
                       onChange={(e) => setReqName(e.target.value)}
                       placeholder="Başvuru sahibinin adı soyadı"
@@ -1219,9 +1298,22 @@ export function DonatePage() {
                     <input
                       id="req-phone"
                       type="tel"
+                      required
                       value={reqPhone}
                       onChange={(e) => setReqPhone(e.target.value)}
                       placeholder="05XX XXX XX XX"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="req-email" className={labelClass}>E-posta</label>
+                    <input
+                      id="req-email"
+                      type="email"
+                      required
+                      value={reqEmail}
+                      onChange={(e) => setReqEmail(e.target.value)}
+                      placeholder="ornek@eposta.com"
                       className={inputClass}
                     />
                   </div>
@@ -1423,11 +1515,7 @@ export function DonatePage() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
-                  <span className="flex items-center gap-2 text-xs text-[#475569]">
-                    <ShieldCheck className="h-4 w-4 text-[#0052CC]" aria-hidden="true" />
-                    Başvurularınız 6698 sayılı KVKK güvencesindedir.
-                  </span>
+                <div className="flex justify-end border-t border-slate-200 pt-6">
                   <button
                     type="submit"
                     data-hc="primary"
