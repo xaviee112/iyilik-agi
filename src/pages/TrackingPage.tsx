@@ -116,6 +116,61 @@ export function TrackingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getQueryParam, runLookup]);
 
+  // Silent background refresh for active tracking code so status updates appear without page reload
+  useEffect(() => {
+    const activeCode = searchedCode.trim().toUpperCase();
+    if (!activeCode || notFound) return;
+
+    let cancelled = false;
+    let inFlight = false;
+
+    const silentRefresh = async () => {
+      if (cancelled || inFlight || document.hidden) return;
+      inFlight = true;
+      const seqAtStart = searchSeqRef.current;
+
+      try {
+        const { data } = await fetchRequestStatusByCode(activeCode);
+        if (cancelled || seqAtStart !== searchSeqRef.current || !data) return;
+
+        setLiveRecord((prev) => {
+          if (
+            prev &&
+            prev.tracking_code === data.tracking_code &&
+            prev.status === data.status &&
+            prev.detail === data.detail &&
+            prev.location === data.location &&
+            prev.request_type === data.request_type &&
+            prev.requester_name === data.requester_name
+          ) {
+            return prev;
+          }
+          return data;
+        });
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void silentRefresh();
+    }, 12_000);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        void silentRefresh();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [searchedCode, notFound]);
+
   const performSearch = (codeToSearch: string) => {
     const trimmed = codeToSearch.trim().toUpperCase();
     if (!trimmed) return;
