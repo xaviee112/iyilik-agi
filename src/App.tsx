@@ -13,6 +13,7 @@ import { DonatePage } from './pages/DonatePage';
 import { TrackingPage } from './pages/TrackingPage';
 import { ContactPage } from './pages/ContactPage';
 import { CommunityPage } from './pages/CommunityPage';
+import { AdminPage } from './pages/AdminPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { Analytics } from '@vercel/analytics/react';
 
@@ -31,6 +32,8 @@ function AppRoutes() {
     content = <CommunityPage />;
   } else if (normalized === '/contact') {
     content = <ContactPage />;
+  } else if (normalized === '/admin') {
+    content = <AdminPage />;
   }
 
   return (

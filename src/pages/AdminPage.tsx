@@ -1,0 +1,691 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardList,
+  HeartHandshake,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  MailCheck,
+  MailOpen,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import {
+  adminDeleteDonation,
+  adminDeleteMessage,
+  adminFetchMessages,
+  adminFetchRequests,
+  adminSetMessageRead,
+  adminUpdateRequestStatus,
+  fetchPublicDonations,
+  REQUEST_STATUS_OPTIONS,
+  supabase,
+  type PublicDonationRow,
+  type RequestStatus,
+  type SupabaseMessageRow,
+  type SupabaseRequestRow,
+} from '../lib/supabase';
+
+type AdminTab = 'requests' | 'donations' | 'messages';
+
+function formatAdminDate(isoDate: string | null | undefined): string {
+  if (!isoDate) return '—';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleString('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function AdminPage() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+
+  // Login form state (Sign In only — no Sign Up)
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  // Dashboard state
+  const [activeTab, setActiveTab] = useState<AdminTab>('requests');
+  const [requests, setRequests] = useState<SupabaseRequestRow[]>([]);
+  const [donations, setDonations] = useState<PublicDonationRow[]>([]);
+  const [messages, setMessages] = useState<SupabaseMessageRow[]>([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthChecking(false);
+      return;
+    }
+
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session ?? null);
+      setAuthChecking(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession ?? null);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const loadAllData = useCallback(async () => {
+    setLoadingData(true);
+    setDataError(null);
+
+    const [reqRes, donRes, msgRes] = await Promise.all([
+      adminFetchRequests(),
+      fetchPublicDonations(),
+      adminFetchMessages(),
+    ]);
+
+    setRequests(reqRes.data);
+    setDonations(donRes.data);
+    setMessages(msgRes.data);
+
+    const errors = [reqRes.error, donRes.error, msgRes.error].filter(Boolean);
+    if (errors.length > 0) {
+      setDataError(errors[0] ?? 'Veriler yüklenirken bir hata oluştu.');
+    }
+
+    setLoadingData(false);
+  }, []);
+
+  useEffect(() => {
+    if (session) {
+      void loadAllData();
+    }
+  }, [session, loadAllData]);
+
+  const showNotice = (msg: string) => {
+    setActionNotice(msg);
+    window.setTimeout(() => {
+      setActionNotice((prev) => (prev === msg ? null : prev));
+    }, 3000);
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) {
+      setLoginError('Supabase bağlantısı yapılandırılmamış.');
+      return;
+    }
+    if (!email.trim() || !password) {
+      setLoginError('Lütfen yönetici e-posta ve şifrenizi girin.');
+      return;
+    }
+
+    setLoginLoading(true);
+    setLoginError(null);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setLoginError('Giriş başarısız. E-posta veya şifre hatalı.');
+        return;
+      }
+      setPassword('');
+    } catch {
+      setLoginError('Giriş sırasında bağlantı hatası oluştu.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setRequests([]);
+    setDonations([]);
+    setMessages([]);
+    setActionNotice(null);
+    setDataError(null);
+  };
+
+  const handleStatusChange = async (row: SupabaseRequestRow, nextStatus: RequestStatus) => {
+    if (row.id === undefined) return;
+    const key = `req-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const res = await adminUpdateRequestStatus(row.id, nextStatus);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Durum güncellenemedi.');
+      return;
+    }
+
+    setRequests((prev) =>
+      prev.map((item) => (item.id === row.id ? { ...item, status: nextStatus } : item)),
+    );
+    showNotice(`${row.tracking_code} durumu "${nextStatus}" olarak güncellendi.`);
+  };
+
+  const handleDeleteDonation = async (row: PublicDonationRow) => {
+    if (!window.confirm(`"${row.masked_name}" adlı katkı kaydını silmek istiyor musunuz?`)) {
+      return;
+    }
+    const key = `don-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const res = await adminDeleteDonation(row.id);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Kayıt silinemedi.');
+      return;
+    }
+
+    setDonations((prev) => prev.filter((item) => item.id !== row.id));
+    showNotice('Bağış kaydı silindi.');
+  };
+
+  const handleToggleMessageRead = async (row: SupabaseMessageRow) => {
+    const nextRead = !row.is_read;
+    const key = `msg-read-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const res = await adminSetMessageRead(row.id, nextRead);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Okundu durumu güncellenemedi.');
+      return;
+    }
+
+    setMessages((prev) =>
+      prev.map((item) => (item.id === row.id ? { ...item, is_read: nextRead } : item)),
+    );
+    showNotice(nextRead ? 'Mesaj okundu olarak işaretlendi.' : 'Mesaj okunmadı olarak işaretlendi.');
+  };
+
+  const handleDeleteMessage = async (row: SupabaseMessageRow) => {
+    if (!window.confirm(`"${row.sender_name}" tarafından gelen mesajı silmek istiyor musunuz?`)) {
+      return;
+    }
+    const key = `msg-del-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const res = await adminDeleteMessage(row.id);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Mesaj silinemedi.');
+      return;
+    }
+
+    setMessages((prev) => prev.filter((item) => item.id !== row.id));
+    showNotice('Mesaj silindi.');
+  };
+
+  const unreadCount = messages.filter((m) => !m.is_read).length;
+
+  // Loading auth state
+  if (authChecking) {
+    return (
+      <div className="flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-[#F8FAFC] px-4">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#0052CC]" aria-hidden="true" />
+          <p className="mt-3 text-sm text-[#475569]">Oturum kontrol ediliyor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Unauthenticated: Sign-In Form (no Sign-Up)
+  if (!session) {
+    return (
+      <div data-hc="light-area" className="min-h-[calc(100vh-4.5rem)] bg-[#F8FAFC] px-4 py-16">
+        <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-white">
+              <Lock className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="font-display text-xl font-bold text-[#0F172A]">
+                Yönetici Girişi
+              </h1>
+              <p className="text-xs text-[#475569]">
+                İyilik Ağı yetkili koordinasyon paneli
+              </p>
+            </div>
+          </div>
+
+          {!supabase ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+            >
+              Supabase bağlantısı yapılandırılmamış. Lütfen ortam değişkenlerini kontrol edin.
+            </div>
+          ) : (
+            <form onSubmit={handleLogin} noValidate className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="admin-email" className="block text-sm font-medium text-[#18181B]">
+                  Yönetici E-posta
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="yonetici@iyilikagi.org.tr"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="admin-password" className="block text-sm font-medium text-[#18181B]">
+                  Şifre
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
+                />
+              </div>
+
+              {loginError && (
+                <p
+                  role="alert"
+                  data-hc="error"
+                  className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                >
+                  {loginError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                data-hc="primary"
+                disabled={loginLoading}
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8] disabled:opacity-60"
+              >
+                {loginLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                )}
+                {loginLoading ? 'Giriş Yapılıyor...' : 'Giriş Yap'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Authenticated Admin Dashboard
+  return (
+    <div data-hc="light-area" className="min-h-[calc(100vh-4.5rem)] bg-[#F8FAFC] pb-20">
+      <section className="border-b border-slate-200 bg-[#0F172A] py-8 text-white">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">
+              İyilik Ağı Yönetim Paneli
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-white">
+              Koordinasyon ve İçerik Yönetimi
+            </h1>
+            <p className="mt-1 text-xs text-slate-300">
+              Oturum: <span className="font-mono text-white">{session.user.email}</span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={loadingData}
+              onClick={() => void loadAllData()}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-600 bg-slate-800/80 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Yenile
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#0052CC] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8]"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Çıkış Yap
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Tabs */}
+        <div
+          role="tablist"
+          aria-label="Yönetici paneli sekmeleri"
+          className="inline-flex w-full flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:w-auto sm:flex-row"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'requests'}
+            onClick={() => setActiveTab('requests')}
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === 'requests'
+                ? 'bg-[#0052CC] text-white'
+                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+            }`}
+          >
+            <ClipboardList className="h-4 w-4" aria-hidden="true" />
+            Talepler ({requests.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'donations'}
+            onClick={() => setActiveTab('donations')}
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === 'donations'
+                ? 'bg-[#0052CC] text-white'
+                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+            }`}
+          >
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            Bağış Akışı ({donations.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'messages'}
+            onClick={() => setActiveTab('messages')}
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === 'messages'
+                ? 'bg-[#0052CC] text-white'
+                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+            }`}
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            Mesajlar ({messages.length}
+            {unreadCount > 0 ? ` · ${unreadCount} yeni` : ''})
+          </button>
+        </div>
+
+        {/* Feedback / Error Banners */}
+        {actionNotice && (
+          <div
+            role="status"
+            className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {actionNotice}
+          </div>
+        )}
+
+        {dataError && (
+          <div
+            role="alert"
+            className="mt-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {dataError}
+          </div>
+        )}
+
+        {/* Loading */}
+        {loadingData ? (
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-12 text-center">
+            <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#0052CC]" aria-hidden="true" />
+            <p className="mt-3 text-sm text-[#475569]">Kayıtlar yükleniyor...</p>
+          </div>
+        ) : (
+          <div className="mt-6">
+            {/* TAB 1: REQUESTS */}
+            {activeTab === 'requests' && (
+              <div className="space-y-3">
+                {requests.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
+                    Henüz kayıtlı başvuru veya talep bulunmuyor.
+                  </div>
+                ) : (
+                  requests.map((row) => {
+                    const isBusy = busyKey === `req-${row.id}`;
+                    return (
+                      <div
+                        key={String(row.id ?? row.tracking_code)}
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-sm font-bold text-[#0052CC]">
+                              {row.tracking_code}
+                            </span>
+                            {row.request_type && (
+                              <span className="rounded-full border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#18181B]">
+                                {row.request_type}
+                              </span>
+                            )}
+                            <span className="text-xs text-[#475569] tabular-nums">
+                              {formatAdminDate(row.created_at)}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
+                            {row.requester_name || 'İsimsiz'}{' '}
+                            {row.location && (
+                              <span className="font-normal text-[#475569]">· {row.location}</span>
+                            )}
+                          </p>
+                          {row.detail && (
+                            <p className="mt-1 text-sm text-[#475569]">{row.detail}</p>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <label htmlFor={`status-${row.id}`} className="sr-only">
+                            Durum
+                          </label>
+                          <select
+                            id={`status-${row.id}`}
+                            value={row.status}
+                            disabled={isBusy || row.id === undefined}
+                            onChange={(e) =>
+                              void handleStatusChange(row, e.target.value as RequestStatus)
+                            }
+                            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 disabled:opacity-60"
+                          >
+                            {REQUEST_STATUS_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                          {isBusy && (
+                            <Loader2 className="h-4 w-4 animate-spin text-[#0052CC]" aria-hidden="true" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: DONATIONS */}
+            {activeTab === 'donations' && (
+              <div className="space-y-3">
+                {donations.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
+                    Bağış akışında henüz kayıt bulunmuyor.
+                  </div>
+                ) : (
+                  donations.map((row) => {
+                    const isBusy = busyKey === `don-${row.id}`;
+                    return (
+                      <div
+                        key={String(row.id)}
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#0052CC]">
+                              {row.donation_type}
+                            </span>
+                            <span className="text-xs text-[#475569] tabular-nums">
+                              {formatAdminDate(row.created_at)}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
+                            {row.masked_name}{' '}
+                            {row.location && (
+                              <span className="font-normal text-[#475569]">· {row.location}</span>
+                            )}
+                          </p>
+                          <p className="mt-1 text-sm text-[#475569]">{row.detail}</p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDeleteDonation(row)}
+                          className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          Sil
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: MESSAGES */}
+            {activeTab === 'messages' && (
+              <div className="space-y-3">
+                {messages.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
+                    Henüz gelen iletişim mesajı bulunmuyor.
+                  </div>
+                ) : (
+                  messages.map((row) => {
+                    const isReading = busyKey === `msg-read-${row.id}`;
+                    const isDeleting = busyKey === `msg-del-${row.id}`;
+                    return (
+                      <div
+                        key={String(row.id)}
+                        className={`rounded-2xl border p-5 transition-colors ${
+                          row.is_read
+                            ? 'border-slate-200 bg-white'
+                            : 'border-blue-200 bg-blue-50/30'
+                        }`}
+                      >
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                  row.is_read
+                                    ? 'border-slate-200 bg-slate-100 text-[#475569]'
+                                    : 'border-blue-200 bg-[#0052CC] text-white'
+                                }`}
+                              >
+                                {row.is_read ? 'Okundu' : 'Yeni Mesaj'}
+                              </span>
+                              <span className="text-xs font-semibold text-[#0F172A]">
+                                {row.subject}
+                              </span>
+                              <span className="text-xs text-[#475569] tabular-nums">
+                                · {formatAdminDate(row.created_at)}
+                              </span>
+                            </div>
+
+                            <p className="mt-2 text-sm font-semibold text-[#0F172A]">
+                              {row.sender_name}{' '}
+                              <a
+                                href={`mailto:${row.sender_email}`}
+                                className="font-normal text-[#0052CC] hover:underline"
+                              >
+                                ({row.sender_email})
+                              </a>
+                            </p>
+                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#475569]">
+                              {row.message}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isReading || isDeleting}
+                              onClick={() => void handleToggleMessageRead(row)}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              {isReading ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : row.is_read ? (
+                                <MailOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              ) : (
+                                <MailCheck className="h-3.5 w-3.5 text-[#0052CC]" aria-hidden="true" />
+                              )}
+                              {row.is_read ? 'Okunmadı Yap' : 'Okundu İşaretle'}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isReading || isDeleting}
+                              onClick={() => void handleDeleteMessage(row)}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                              Sil
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

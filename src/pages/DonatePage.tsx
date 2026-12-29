@@ -29,7 +29,7 @@ import {
 import { useRouter } from '../context/RouterContext';
 import { DeviceEligibilityQuiz } from '../components/DeviceEligibilityQuiz';
 import { ContributionCertificateCard } from '../components/ContributionCertificateCard';
-import { insertPublicDonation } from '../lib/supabase';
+import { insertPublicDonation, insertTrackingRequest } from '../lib/supabase';
 
 type DonateTab = 'device' | 'cash' | 'request';
 
@@ -201,6 +201,14 @@ export function DonatePage() {
       donationType: 'Cihaz Bağışı',
       detail: `${record.categoryName} (${deviceCondition})`,
     });
+    void insertTrackingRequest({
+      trackingCode: record.code,
+      requesterName: deviceFullName.trim(),
+      location: deviceCity,
+      requestType: 'Cihaz Bağışı',
+      detail: `${record.categoryName} (${deviceCondition}) — ${deviceDescription.trim()}`,
+      status: 'İnceleniyor',
+    });
     setDeviceResultCode(record.code);
   };
 
@@ -270,6 +278,14 @@ export function DonatePage() {
         location: 'Türkiye',
         donationType: 'Nakdi Destek',
         detail: `${formatCurrencyTRY(effectiveAmount)} · ${cashPurpose}`,
+      });
+      void insertTrackingRequest({
+        trackingCode: record.code,
+        requesterName: cardHolder.trim(),
+        location: 'Türkiye',
+        requestType: 'Nakdi Destek',
+        detail: `${formatCurrencyTRY(effectiveAmount)} · ${cashPurpose}`,
+        status: 'İnceleniyor',
       });
       setCashProcessing(false);
       setCashResultAmount(effectiveAmount);
@@ -354,6 +370,16 @@ export function DonatePage() {
       urgency: reqUrgency,
       description: reqDesc.trim(),
       reportFileName: reqReport?.name,
+    });
+    const reqCategoryName =
+      EQUIPMENT_CATEGORIES.find((c) => c.id === requestCategory)?.name ?? 'Medikal Ekipman';
+    void insertTrackingRequest({
+      trackingCode: saved.id,
+      requesterName: reqName.trim(),
+      location: `${reqCity} / ${reqDistrict.trim()}`,
+      requestType: 'Cihaz Talebi',
+      detail: `${reqCategoryName} (${reqUrgency}) — ${reqDesc.trim()}`,
+      status: 'İnceleniyor',
     });
     setReqResultId(saved.id);
   };

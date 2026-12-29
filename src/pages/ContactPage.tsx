@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { CONTACT_INFO } from '../data/platformData';
 import { saveContactMessage } from '../utils/storage';
+import { insertContactMessage } from '../lib/supabase';
 import { FaqSection } from '../components/FaqSection';
 
 export function ContactPage() {
@@ -20,6 +21,7 @@ export function ContactPage() {
   const [subject, setSubject] = useState('Genel Bilgi ve Dayanışma');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<'address' | 'code' | null>(null);
 
@@ -29,8 +31,10 @@ export function ContactPage() {
     setTimeout(() => setCopiedField(null), 1800);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
     if (!fullName.trim() || !email.trim() || !subject.trim() || !message.trim()) {
       setError('Lütfen tüm form alanlarını eksiksiz doldurun.');
       return;
@@ -46,16 +50,33 @@ export function ContactPage() {
     }
 
     setError('');
-    const saved = saveContactMessage({
-      fullName: fullName.trim(),
-      email: email.trim(),
-      subject: subject.trim(),
-      message: message.trim(),
-    });
-    setSubmittedRef(saved.id);
-    setFullName('');
-    setEmail('');
-    setMessage('');
+    setSubmitting(true);
+    try {
+      const result = await insertContactMessage({
+        sender_name: fullName.trim(),
+        sender_email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+      });
+
+      if (!result.ok && result.error) {
+        setError(result.error);
+        return;
+      }
+
+      const saved = saveContactMessage({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+      });
+      setSubmittedRef(saved.id);
+      setFullName('');
+      setEmail('');
+      setMessage('');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =
@@ -170,10 +191,11 @@ export function ContactPage() {
                 <button
                   type="submit"
                   data-hc="primary"
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
+                  disabled={submitting}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8] disabled:opacity-60"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  Mesajı Gönder
+                  {submitting ? 'Gönderiliyor...' : 'Mesajı Gönder'}
                 </button>
               </form>
             )}

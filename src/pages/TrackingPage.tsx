@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   Copy,
   FileCheck2,
   FileText,
+  Loader2,
   MapPin,
   Package,
   Printer,
@@ -22,6 +23,11 @@ import {
   TrackingRecord,
 } from '../data/platformData';
 import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
+import {
+  fetchRequestStatusByCode,
+  REQUEST_STATUS_OPTIONS,
+  type SupabaseRequestRow,
+} from '../lib/supabase';
 import { useRouter } from '../context/RouterContext';
 import { Logo } from '../components/Logo';
 
@@ -31,36 +37,66 @@ export function TrackingPage() {
 
   const [query, setQuery] = useState(initialCode);
   const [record, setRecord] = useState<TrackingRecord | undefined>(() => findTrackingRecord(initialCode));
+  const [liveRecord, setLiveRecord] = useState<SupabaseRequestRow | null>(null);
+  const [rpcLoading, setRpcLoading] = useState(false);
+  const [rpcError, setRpcError] = useState<string | null>(null);
   const [searchedCode, setSearchedCode] = useState(initialCode);
   const [notFound, setNotFound] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [customRecords, setCustomRecords] = useState<TrackingRecord[]>([]);
+  const searchSeqRef = useRef(0);
 
   useEffect(() => {
     setCustomRecords(getStoredCustomRecords());
-  }, [record]);
+  }, [record, liveRecord]);
+
+  const runLookup = useCallback(async (codeToSearch: string) => {
+    const trimmed = codeToSearch.trim().toUpperCase();
+    if (!trimmed) return;
+
+    const seq = ++searchSeqRef.current;
+    setQuery(trimmed);
+    setSearchedCode(trimmed);
+    setRpcError(null);
+    setNotFound(false);
+
+    const localMatch = findTrackingRecord(trimmed);
+    setRecord(localMatch);
+    setLiveRecord(null);
+    setRpcLoading(true);
+
+    const { data, error } = await fetchRequestStatusByCode(trimmed);
+    if (seq !== searchSeqRef.current) return;
+
+    setRpcLoading(false);
+    if (data) {
+      setLiveRecord(data);
+      setNotFound(false);
+      return;
+    }
+
+    if (localMatch) {
+      setNotFound(false);
+      return;
+    }
+
+    if (error) {
+      setRpcError(error);
+    }
+    setNotFound(true);
+  }, []);
 
   useEffect(() => {
-    const paramCode = getQueryParam('code');
-    if (paramCode) {
-      setQuery(paramCode);
-      setSearchedCode(paramCode);
-      const found = findTrackingRecord(paramCode);
-      setRecord(found);
-      setNotFound(!found);
-    }
-  }, [getQueryParam]);
+    const paramCode = getQueryParam('code') || initialCode;
+    void runLookup(paramCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getQueryParam, runLookup]);
 
   const performSearch = (codeToSearch: string) => {
     const trimmed = codeToSearch.trim().toUpperCase();
-    setQuery(trimmed);
-    setSearchedCode(trimmed);
-    const found = findTrackingRecord(trimmed);
-    setRecord(found);
-    setNotFound(!found);
-    if (trimmed) {
-      navigate(`/tracking?code=${encodeURIComponent(trimmed)}`, { replace: true, scroll: false });
-    }
+    if (!trimmed) return;
+    navigate(`/tracking?code=${encodeURIComponent(trimmed)}`, { replace: true, scroll: false });
+    void runLookup(trimmed);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -187,25 +223,54 @@ export function TrackingPage() {
       </section>
 
       <div className="mx-auto mt-10 max-w-5xl px-4 sm:px-6 lg:px-8">
-        {notFound ? (
+        {rpcLoading && !record && !liveRecord ? (
+          <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#0052CC]" aria-hidden="true" />
+            <p className="mt-4 text-sm font-medium text-[#475569]">
+              <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> kodu canlı olarak sorgulanıyor...
+            </p>
+          </div>
+        ) : notFound ? (
           <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
             <Search className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
             <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
               Takip Kodu Bulunamadı
             </h2>
             <p className="mt-2 text-sm text-[#475569]">
-              <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> koduna ait bir kayıt sistemde bulunmuyor. Lütfen kodu kontrol edin veya yukarıdaki hızlı sorgulama kodlarından birini seçin.
+              {rpcError ? (
+                rpcError
+              ) : (
+                <>
+                  <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> koduna ait bir kayıt sistemde bulunmuyor. Lütfen kodu kontrol edin veya yukarıdaki hızlı sorgulama kodlarından birini seçin.
+                </>
+              )}
             </p>
           </div>
         ) : record?.type === 'cash' ? (
-          <CashTrackingView
-            record={record}
-            copiedCode={copiedCode}
-            onCopyCode={handleCopyCode}
-          />
+          <>
+            {liveRecord && (
+              <LiveStatusBanner status={liveRecord.status} code={liveRecord.tracking_code} />
+            )}
+            <CashTrackingView
+              record={record}
+              copiedCode={copiedCode}
+              onCopyCode={handleCopyCode}
+            />
+          </>
         ) : record?.type === 'device' ? (
-          <DeviceTrackingView
-            record={record}
+          <>
+            {liveRecord && (
+              <LiveStatusBanner status={liveRecord.status} code={liveRecord.tracking_code} />
+            )}
+            <DeviceTrackingView
+              record={record}
+              copiedCode={copiedCode}
+              onCopyCode={handleCopyCode}
+            />
+          </>
+        ) : liveRecord ? (
+          <LiveRpcTrackingView
+            record={liveRecord}
             copiedCode={copiedCode}
             onCopyCode={handleCopyCode}
           />
@@ -747,6 +812,172 @@ function RequestTrackingView({
               </div>
             </li>
           ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function getLiveStatusBadgeClass(status: string): string {
+  if (status === 'Teslim Edildi') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  }
+  if (status === 'Onaylandı' || status === 'Kargoda') {
+    return 'border-blue-200 bg-blue-50 text-[#0052CC]';
+  }
+  return 'border-amber-200 bg-amber-50 text-amber-800';
+}
+
+function formatLiveDate(isoDate: string | null): string {
+  if (!isoDate) return 'Güncel Kayıt';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function LiveStatusBanner({ status, code }: { status: string; code: string }) {
+  return (
+    <div
+      data-hc="surface"
+      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs sm:px-5 no-print print:hidden"
+    >
+      <span className="font-medium text-[#0F172A]">
+        <strong className="font-mono text-[#0052CC]">{code}</strong> için canlı sistem durumu:
+      </span>
+      <span
+        className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getLiveStatusBadgeClass(status)}`}
+      >
+        {status}
+      </span>
+    </div>
+  );
+}
+
+function LiveRpcTrackingView({
+  record,
+  copiedCode,
+  onCopyCode,
+}: {
+  record: SupabaseRequestRow;
+  copiedCode: boolean;
+  onCopyCode: (code: string) => void;
+}) {
+  const activeIndex = Math.max(
+    0,
+    REQUEST_STATUS_OPTIONS.findIndex((s) => s === record.status),
+  );
+
+  return (
+    <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-medium text-[#475569]">
+            {record.request_type || 'Başvuru Takibi'} · {formatLiveDate(record.created_at)}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <h2 className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
+              {record.tracking_code}
+            </h2>
+            <button
+              type="button"
+              data-hc="secondary"
+              onClick={() => onCopyCode(record.tracking_code)}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]"
+            >
+              {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedCode ? 'Kopyalandı' : 'Kopyala'}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <span
+            className={`inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold ${getLiveStatusBadgeClass(record.status)}`}
+          >
+            {record.status}
+          </span>
+          <p className="text-xs text-[#475569]">Canlı sistem durumu</p>
+        </div>
+      </div>
+
+      {/* Metadata Grid */}
+      <div data-hc="surface" className="mt-6 grid gap-4 rounded-xl bg-[#F8FAFC] p-5 text-sm sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-[#475569]">İşlem Türü</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <ClipboardList className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <span className="truncate">{record.request_type || 'Başvuru'}</span>
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Başvuru Sahibi</p>
+          <p className="mt-1 font-semibold text-[#0F172A]">
+            {record.requester_name || 'Kayıtlı Kullanıcı'}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#475569]">Konum</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+            <span className="truncate">{record.location || 'Türkiye'}</span>
+          </p>
+        </div>
+      </div>
+
+      {record.detail && (
+        <p className="mt-5 text-sm leading-relaxed text-[#475569]">
+          <strong className="font-medium text-[#18181B]">Detay:</strong> {record.detail}
+        </p>
+      )}
+
+      {/* 4-Stage Live Status Stepper */}
+      <div className="mt-8 border-t border-slate-200 pt-7">
+        <h3 className="font-display text-base font-bold text-[#0F172A]">
+          Güncel Süreç Aşamaları
+        </h3>
+        <ol className="mt-5 grid gap-3 sm:grid-cols-4">
+          {REQUEST_STATUS_OPTIONS.map((stage, idx) => {
+            const completed = idx <= activeIndex;
+            const isCurrent = idx === activeIndex;
+            return (
+              <li
+                key={stage}
+                data-hc={completed ? 'primary' : 'surface'}
+                className={`rounded-xl border p-4 transition-colors ${
+                  isCurrent
+                    ? 'border-[#0052CC] bg-[#0052CC]/6'
+                    : completed
+                      ? 'border-emerald-200 bg-emerald-50/50'
+                      : 'border-slate-200 bg-[#F8FAFC]'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      completed
+                        ? 'bg-[#0052CC] text-white'
+                        : 'border border-slate-300 bg-white text-slate-400'
+                    }`}
+                  >
+                    {completed ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : idx + 1}
+                  </div>
+                  <span
+                    className={`font-display text-sm font-semibold ${
+                      completed ? 'text-[#0F172A]' : 'text-slate-500'
+                    }`}
+                  >
+                    {stage}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       </div>
     </div>
