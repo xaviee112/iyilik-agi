@@ -28,6 +28,7 @@ import {
   adminUpdateRequestStatus,
   fetchPublicDonations,
   getStatusOptionsForRequestType,
+  normalizeStatusForRequestType,
   supabase,
   type PublicDonationRow,
   type RequestStatus,
@@ -521,10 +522,15 @@ export function AdminPage() {
                   requests.map((row) => {
                     const isBusy = busyKey === `req-${row.id}`;
                     const extraEntries = parseExtraInfo(row.extra_info);
-                    const baseStatusOptions = getStatusOptionsForRequestType(row.request_type);
-                    const statusOptions = baseStatusOptions.includes(row.status as RequestStatus)
-                      ? baseStatusOptions
-                      : [...baseStatusOptions, row.status as RequestStatus];
+                    const statusOptions = getStatusOptionsForRequestType(
+                      row.request_type,
+                      row.tracking_code,
+                    );
+                    const normalizedStatus = normalizeStatusForRequestType(
+                      row.status,
+                      row.request_type,
+                      row.tracking_code,
+                    );
                     return (
                       <div
                         key={String(row.id ?? row.tracking_code)}
@@ -551,7 +557,7 @@ export function AdminPage() {
                             </label>
                             <select
                               id={`status-${row.id}`}
-                              value={row.status}
+                              value={normalizedStatus}
                               disabled={isBusy || row.id === undefined}
                               onChange={(e) =>
                                 void handleStatusChange(row, e.target.value as RequestStatus)

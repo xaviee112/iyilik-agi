@@ -27,6 +27,7 @@ import {
   fetchRequestStatusByCode,
   getStatusOptionsForRequestType,
   maskDonorNameForFeed,
+  normalizeStatusForRequestType,
   type SupabaseRequestRow,
 } from '../lib/supabase';
 import { useRouter } from '../context/RouterContext';
@@ -250,10 +251,13 @@ export function TrackingPage() {
         ) : record?.type === 'cash' ? (
           <>
             {liveRecord && (
-              <LiveStatusBanner status={liveRecord.status} code={liveRecord.tracking_code} />
+              <LiveStatusBanner
+                status={normalizeStatusForRequestType(liveRecord.status, liveRecord.request_type, liveRecord.tracking_code)}
+                code={liveRecord.tracking_code}
+              />
             )}
             <CashTrackingView
-              record={record}
+              record={liveRecord ? syncCashRecordWithLiveStatus(record, liveRecord) : record}
               copiedCode={copiedCode}
               onCopyCode={handleCopyCode}
             />
@@ -261,10 +265,13 @@ export function TrackingPage() {
         ) : record?.type === 'device' ? (
           <>
             {liveRecord && (
-              <LiveStatusBanner status={liveRecord.status} code={liveRecord.tracking_code} />
+              <LiveStatusBanner
+                status={normalizeStatusForRequestType(liveRecord.status, liveRecord.request_type, liveRecord.tracking_code)}
+                code={liveRecord.tracking_code}
+              />
             )}
             <DeviceTrackingView
-              record={record}
+              record={liveRecord ? syncDeviceRecordWithLiveStatus(record, liveRecord) : record}
               copiedCode={copiedCode}
               onCopyCode={handleCopyCode}
             />
@@ -860,6 +867,64 @@ function LiveStatusBanner({ status, code }: { status: string; code: string }) {
   );
 }
 
+function syncCashRecordWithLiveStatus(
+  record: CashDonationRecord,
+  live: SupabaseRequestRow,
+): CashDonationRecord {
+  const status = normalizeStatusForRequestType(live.status, live.request_type || 'Nakdi Destek', live.tracking_code);
+  const completedMaxIndex =
+    status === 'Tamamlandı' ? record.steps.length - 1 : status === 'Onaylandı' ? 1 : 0;
+  const statusLabel =
+    status === 'Tamamlandı'
+      ? 'Tamamlandı · Dekont Hazır'
+      : status === 'Onaylandı'
+        ? 'Onaylandı · İhtiyaç Sahibi Eşleştirildi'
+        : 'İnceleniyor · Bağış Alındı';
+
+  return {
+    ...record,
+    statusLabel,
+    steps: record.steps.map((step, idx) => ({
+      ...step,
+      completed: idx <= completedMaxIndex,
+      current: idx === completedMaxIndex,
+    })),
+  };
+}
+
+function syncDeviceRecordWithLiveStatus(
+  record: DeviceDonationRecord,
+  live: SupabaseRequestRow,
+): DeviceDonationRecord {
+  const status = normalizeStatusForRequestType(live.status, live.request_type || 'Cihaz Bağışı', live.tracking_code);
+  const completedMaxIndex =
+    status === 'Teslim Edildi'
+      ? record.steps.length - 1
+      : status === 'Kargoda'
+        ? Math.min(3, record.steps.length - 1)
+        : status === 'Onaylandı'
+          ? Math.min(1, record.steps.length - 1)
+          : 0;
+  const statusLabel =
+    status === 'Teslim Edildi'
+      ? 'Teslim Edildi ve Doğrulandı'
+      : status === 'Kargoda'
+        ? 'Kargoda · Sevkiyat Sürecinde'
+        : status === 'Onaylandı'
+          ? 'Onaylandı · Merkez Kontrol Sürecinde'
+          : 'İnceleniyor · Kayıt Alındı';
+
+  return {
+    ...record,
+    statusLabel,
+    steps: record.steps.map((step, idx) => ({
+      ...step,
+      completed: idx <= completedMaxIndex,
+      current: idx === completedMaxIndex,
+    })),
+  };
+}
+
 function LiveRpcTrackingView({
   record,
   copiedCode,
@@ -869,12 +934,20 @@ function LiveRpcTrackingView({
   copiedCode: boolean;
   onCopyCode: (code: string) => void;
 }) {
-  const stageOptions = getStatusOptionsForRequestType(record.request_type);
+  const stageOptions = getStatusOptionsForRequestType(record.request_type, record.tracking_code);
+  const normalizedStatus = normalizeStatusForRequestType(
+    record.status,
+    record.request_type,
+    record.tracking_code,
+  );
   const activeIndex = Math.max(
     0,
-    stageOptions.findIndex((s) => s === record.status),
+    stageOptions.findIndex((s) => s === normalizedStatus),
   );
   const gridColsClass = stageOptions.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4';
+  const isVolunteer =
+    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('gönüllü') ||
+    record.tracking_code.toUpperCase().startsWith('GNL-');
 
   return (
     <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
@@ -901,9 +974,9 @@ function LiveRpcTrackingView({
 
         <div className="flex flex-col items-start gap-1 sm:items-end">
           <span
-            className={`inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold ${getLiveStatusBadgeClass(record.status)}`}
+            className={`inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold ${getLiveStatusBadgeClass(normalizedStatus)}`}
           >
-            {record.status}
+            {normalizedStatus}
           </span>
           <p className="text-xs text-[#475569]">Canlı sistem durumu</p>
         </div>
@@ -948,6 +1021,10 @@ function LiveRpcTrackingView({
           {stageOptions.map((stage, idx) => {
             const completed = idx <= activeIndex;
             const isCurrent = idx === activeIndex;
+            const stageLabel =
+              isVolunteer && idx === 0 && stage === 'İnceleniyor'
+                ? 'Başvuru Alındı'
+                : stage;
             return (
               <li
                 key={stage}
@@ -975,7 +1052,7 @@ function LiveRpcTrackingView({
                       completed ? 'text-[#0F172A]' : 'text-slate-500'
                     }`}
                   >
-                    {stage}
+                    {stageLabel}
                   </span>
                 </div>
               </li>

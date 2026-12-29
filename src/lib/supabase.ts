@@ -53,15 +53,49 @@ export type RequestStatus =
 
 export function getStatusOptionsForRequestType(
   requestType?: string | null,
+  trackingCode?: string | null,
 ): readonly RequestStatus[] {
-  const normalized = (requestType ?? '').toLocaleLowerCase('tr-TR');
-  if (normalized.includes('nakdi') || normalized.includes('para') || normalized.includes('nakit')) {
+  const normalizedType = (requestType ?? '').toLocaleLowerCase('tr-TR');
+  const normalizedCode = (trackingCode ?? '').trim().toUpperCase();
+
+  if (
+    normalizedType.includes('nakdi') ||
+    normalizedType.includes('para') ||
+    normalizedType.includes('nakit') ||
+    normalizedCode.startsWith('IYI-PAR-') ||
+    normalizedCode.startsWith('IYI-ONL-')
+  ) {
     return CASH_REQUEST_STATUS_OPTIONS;
   }
-  if (normalized.includes('gönüllü') || normalized.includes('gonullu')) {
+  if (
+    normalizedType.includes('gönüllü') ||
+    normalizedType.includes('gonullu') ||
+    normalizedCode.startsWith('GNL-')
+  ) {
     return VOLUNTEER_REQUEST_STATUS_OPTIONS;
   }
   return DEVICE_REQUEST_STATUS_OPTIONS;
+}
+
+export function normalizeStatusForRequestType(
+  status: string | null | undefined,
+  requestType?: string | null,
+  trackingCode?: string | null,
+): RequestStatus {
+  const options = getStatusOptionsForRequestType(requestType, trackingCode);
+  if (status && options.includes(status as RequestStatus)) {
+    return status as RequestStatus;
+  }
+  if (status === 'Teslim Edildi' && options.includes('Tamamlandı')) {
+    return 'Tamamlandı';
+  }
+  if (status === 'Tamamlandı' && options.includes('Teslim Edildi')) {
+    return 'Teslim Edildi';
+  }
+  if (status === 'Kargoda' && options.includes('Onaylandı')) {
+    return 'Onaylandı';
+  }
+  return options[0];
 }
 
 export interface SupabaseRequestRow {
