@@ -5,15 +5,19 @@ import {
   CheckCircle2,
   ClipboardList,
   HeartHandshake,
+  Info,
   Loader2,
   Lock,
   LogOut,
   Mail,
   MailCheck,
   MailOpen,
+  MapPin,
+  Phone,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  User,
 } from 'lucide-react';
 import {
   adminDeleteDonation,
@@ -32,6 +36,42 @@ import {
 } from '../lib/supabase';
 
 type AdminTab = 'requests' | 'donations' | 'messages';
+
+const EXTRA_INFO_LABELS: Record<string, string> = {
+  category: 'Kategori',
+  condition: 'Cihaz Durumu',
+  deliveryMethod: 'Teslimat Tercihi',
+  photoCount: 'Fotoğraf Sayısı',
+  cargoTrackingNo: 'Kargo Takip No',
+  amount: 'Bağış Tutarı',
+  purpose: 'Destek Amacı',
+  receiptNumber: 'Dekont No',
+  urgency: 'Aciliyet',
+  city: 'Şehir',
+  district: 'İlçe',
+  reportFileName: 'Yüklenen Belge',
+};
+
+function parseExtraInfo(raw: SupabaseRequestRow['extra_info']): Array<[string, string]> {
+  if (!raw) return [];
+  let obj: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return [['Ek Bilgi', raw]];
+    }
+  }
+  if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
+    return [];
+  }
+  return Object.entries(obj as Record<string, unknown>)
+    .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+    .map(([key, value]) => [
+      EXTRA_INFO_LABELS[key] ?? key,
+      typeof value === 'object' ? JSON.stringify(value) : String(value),
+    ]);
+}
 
 function formatAdminDate(isoDate: string | null | undefined): string {
   if (!isoDate) return '—';
@@ -470,7 +510,7 @@ export function AdminPage() {
           <div className="mt-6">
             {/* TAB 1: REQUESTS */}
             {activeTab === 'requests' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {requests.length === 0 ? (
                   <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
                     Henüz kayıtlı başvuru veya talep bulunmuyor.
@@ -478,59 +518,123 @@ export function AdminPage() {
                 ) : (
                   requests.map((row) => {
                     const isBusy = busyKey === `req-${row.id}`;
+                    const extraEntries = parseExtraInfo(row.extra_info);
                     return (
                       <div
                         key={String(row.id ?? row.tracking_code)}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
+                        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
                       >
-                        <div className="min-w-0 flex-1">
+                        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-sm font-bold text-[#0052CC]">
                               {row.tracking_code}
                             </span>
                             {row.request_type && (
-                              <span className="rounded-full border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#18181B]">
+                              <span className="rounded-full border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-[#18181B]">
                                 {row.request_type}
                               </span>
                             )}
                             <span className="text-xs text-[#475569] tabular-nums">
-                              {formatAdminDate(row.created_at)}
+                              · {formatAdminDate(row.created_at)}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
-                            {row.requester_name || 'İsimsiz'}{' '}
-                            {row.location && (
-                              <span className="font-normal text-[#475569]">· {row.location}</span>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <label htmlFor={`status-${row.id}`} className="text-xs font-medium text-[#475569]">
+                              Durum:
+                            </label>
+                            <select
+                              id={`status-${row.id}`}
+                              value={row.status}
+                              disabled={isBusy || row.id === undefined}
+                              onChange={(e) =>
+                                void handleStatusChange(row, e.target.value as RequestStatus)
+                              }
+                              className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 disabled:opacity-60"
+                            >
+                              {REQUEST_STATUS_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                            {isBusy && (
+                              <Loader2 className="h-4 w-4 animate-spin text-[#0052CC]" aria-hidden="true" />
                             )}
-                          </p>
-                          {row.detail && (
-                            <p className="mt-1 text-sm text-[#475569]">{row.detail}</p>
-                          )}
+                          </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                          <label htmlFor={`status-${row.id}`} className="sr-only">
-                            Durum
-                          </label>
-                          <select
-                            id={`status-${row.id}`}
-                            value={row.status}
-                            disabled={isBusy || row.id === undefined}
-                            onChange={(e) =>
-                              void handleStatusChange(row, e.target.value as RequestStatus)
-                            }
-                            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 disabled:opacity-60"
-                          >
-                            {REQUEST_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                          {isBusy && (
-                            <Loader2 className="h-4 w-4 animate-spin text-[#0052CC]" aria-hidden="true" />
-                          )}
+                        {/* Unmasked Contact & Location Grid */}
+                        <div className="mt-4 grid gap-3 rounded-xl bg-[#F8FAFC] p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                          <div className="min-w-0">
+                            <p className="text-[#475569]">Ad Soyad (Tam)</p>
+                            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                              <User className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                              <span className="truncate">{row.requester_name || 'Belirtilmedi'}</span>
+                            </p>
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[#475569]">Telefon</p>
+                            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A] tabular-nums">
+                              <Phone className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                              {row.phone ? (
+                                <a href={`tel:${row.phone}`} className="truncate hover:text-[#0052CC] hover:underline">
+                                  {row.phone}
+                                </a>
+                              ) : (
+                                <span className="font-normal text-slate-400">Belirtilmedi</span>
+                              )}
+                            </p>
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[#475569]">E-posta</p>
+                            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                              <Mail className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                              {row.email ? (
+                                <a href={`mailto:${row.email}`} className="truncate text-[#0052CC] hover:underline">
+                                  {row.email}
+                                </a>
+                              ) : (
+                                <span className="font-normal text-slate-400">Belirtilmedi</span>
+                              )}
+                            </p>
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[#475569]">Şehir / Adres</p>
+                            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                              <span className="truncate">{row.location || 'Belirtilmedi'}</span>
+                            </p>
+                          </div>
                         </div>
+
+                        {row.detail && (
+                          <p className="mt-3.5 text-sm leading-relaxed text-[#475569]">
+                            <strong className="font-semibold text-[#0F172A]">Detay:</strong> {row.detail}
+                          </p>
+                        )}
+
+                        {extraEntries.length > 0 && (
+                          <div className="mt-3.5 border-t border-slate-100 pt-3.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                              Ek Form Bilgileri
+                            </p>
+                            <dl className="mt-2 flex flex-wrap gap-2">
+                              {extraEntries.map(([label, value]) => (
+                                <div
+                                  key={label}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
+                                >
+                                  <dt className="font-medium text-[#475569]">{label}:</dt>
+                                  <dd className="font-semibold text-[#0F172A]">{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -541,6 +645,13 @@ export function AdminPage() {
             {/* TAB 2: DONATIONS */}
             {activeTab === 'donations' && (
               <div className="space-y-3">
+                <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-[#0F172A]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
+                  <p>
+                    <strong>Herkese Açık Vitrin ("Sizin Sayenizde"):</strong> Bu listedeki kayıtlar sitedeki herkese açık katkı akışında soyadları maskelenmiş olarak yayınlanır. Spam veya test kayıtlarını aşağıdan silebilirsiniz.
+                  </p>
+                </div>
+
                 {donations.length === 0 ? (
                   <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
                     Bağış akışında henüz kayıt bulunmuyor.

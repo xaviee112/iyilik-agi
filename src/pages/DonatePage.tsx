@@ -204,9 +204,18 @@ export function DonatePage() {
     void insertTrackingRequest({
       trackingCode: record.code,
       requesterName: deviceFullName.trim(),
+      phone: devicePhone.trim(),
       location: deviceCity,
       requestType: 'Cihaz Bağışı',
       detail: `${record.categoryName} (${deviceCondition}) — ${deviceDescription.trim()}`,
+      extraInfo: {
+        category: record.categoryName,
+        condition: deviceCondition,
+        deliveryMethod: deviceDelivery,
+        city: deviceCity,
+        photoCount: devicePhotos.length,
+        cargoTrackingNo: record.cargoTrackingNo,
+      },
       status: 'İnceleniyor',
     });
     setDeviceResultCode(record.code);
@@ -285,6 +294,11 @@ export function DonatePage() {
         location: 'Türkiye',
         requestType: 'Nakdi Destek',
         detail: `${formatCurrencyTRY(effectiveAmount)} · ${cashPurpose}`,
+        extraInfo: {
+          amount: formatCurrencyTRY(effectiveAmount),
+          purpose: cashPurpose,
+          receiptNumber: record.receipt.receiptNumber,
+        },
         status: 'İnceleniyor',
       });
       setCashProcessing(false);
@@ -376,9 +390,17 @@ export function DonatePage() {
     void insertTrackingRequest({
       trackingCode: saved.id,
       requesterName: reqName.trim(),
+      phone: reqPhone.trim(),
       location: `${reqCity} / ${reqDistrict.trim()}`,
       requestType: 'Cihaz Talebi',
       detail: `${reqCategoryName} (${reqUrgency}) — ${reqDesc.trim()}`,
+      extraInfo: {
+        category: reqCategoryName,
+        urgency: reqUrgency,
+        city: reqCity,
+        district: reqDistrict.trim(),
+        reportFileName: reqReport?.name ?? 'Belge eklenmedi',
+      },
       status: 'İnceleniyor',
     });
     setReqResultId(saved.id);

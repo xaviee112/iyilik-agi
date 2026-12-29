@@ -25,6 +25,7 @@ import {
 import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
 import {
   fetchRequestStatusByCode,
+  maskDonorNameForFeed,
   REQUEST_STATUS_OPTIONS,
   type SupabaseRequestRow,
 } from '../lib/supabase';
@@ -918,7 +919,7 @@ function LiveRpcTrackingView({
         <div>
           <p className="text-xs text-[#475569]">Başvuru Sahibi</p>
           <p className="mt-1 font-semibold text-[#0F172A]">
-            {record.requester_name || 'Kayıtlı Kullanıcı'}
+            {record.requester_name ? maskDonorNameForFeed(record.requester_name) : 'Kayıtlı Kullanıcı'}
           </p>
         </div>
         <div>

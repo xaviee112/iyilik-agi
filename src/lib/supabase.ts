@@ -37,9 +37,12 @@ export interface SupabaseRequestRow {
   id?: string | number;
   tracking_code: string;
   requester_name: string | null;
+  phone?: string | null;
+  email?: string | null;
   location: string | null;
   request_type: string | null;
   detail: string | null;
+  extra_info?: Record<string, unknown> | string | null;
   status: string;
   created_at: string | null;
 }
@@ -47,9 +50,12 @@ export interface SupabaseRequestRow {
 export interface NewTrackingRequestInput {
   trackingCode: string;
   requesterName: string;
+  phone?: string;
+  email?: string;
   location: string;
   requestType: string;
   detail: string;
+  extraInfo?: Record<string, unknown>;
   status?: RequestStatus;
 }
 
@@ -166,10 +172,13 @@ export async function insertTrackingRequest(input: NewTrackingRequestInput): Pro
   try {
     const payload = {
       tracking_code: input.trackingCode.trim().toUpperCase(),
-      requester_name: maskDonorNameForFeed(input.requesterName),
+      requester_name: input.requesterName.trim(),
+      phone: input.phone?.trim() || null,
+      email: input.email?.trim() || null,
       location: input.location.trim() || 'Türkiye',
       request_type: input.requestType.trim(),
       detail: input.detail.trim(),
+      extra_info: input.extraInfo ?? null,
       status: input.status ?? 'İnceleniyor',
     };
 
@@ -289,7 +298,7 @@ export async function adminFetchRequests(): Promise<{
   }
   const { data, error } = await supabase
     .from('requests')
-    .select('id, tracking_code, requester_name, location, request_type, detail, status, created_at')
+    .select('*')
     .order('created_at', { ascending: false })
     .limit(200);
 
