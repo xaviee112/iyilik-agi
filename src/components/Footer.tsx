@@ -74,16 +74,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
           <p>© 2026 İyilik Ağı – Sağlıkta Dayanışma Platformu. Tüm hakları saklıdır.</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p>6698 sayılı KVKK kapsamında kişisel veriler maskelenerek korunur.</p>
-            <a
-              href="/admin"
-              onClick={handleLink('/admin')}
-              className="text-slate-500 transition-colors hover:text-slate-200"
-            >
-              Yönetici Girişi
-            </a>
-          </div>
+          <p>6698 sayılı KVKK kapsamında kişisel veriler maskelenerek korunur.</p>
         </div>
       </div>
     </footer>
