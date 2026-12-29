@@ -28,6 +28,7 @@ import {
   formatCurrencyTRY,
   getStoredCustomRecords,
   getStoredVolunteerCodes,
+  VOLUNTEER_CODES_UPDATED_EVENT,
 } from '../utils/storage';
 import {
   fetchRequestStatusByCode,
@@ -51,14 +52,27 @@ export function TrackingPage() {
   const [searchedCode, setSearchedCode] = useState(initialCode);
   const [notFound, setNotFound] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [customRecords, setCustomRecords] = useState<TrackingRecord[]>([]);
-  const [myVolunteerCodes, setMyVolunteerCodes] = useState<string[]>([]);
+  const [customRecords, setCustomRecords] = useState<TrackingRecord[]>(() => getStoredCustomRecords());
+  const [myVolunteerCodes, setMyVolunteerCodes] = useState<string[]>(() => getStoredVolunteerCodes());
   const searchSeqRef = useRef(0);
 
   useEffect(() => {
     setCustomRecords(getStoredCustomRecords());
     setMyVolunteerCodes(getStoredVolunteerCodes());
   }, [record, liveRecord]);
+
+  useEffect(() => {
+    const refreshLocalCodes = () => {
+      setCustomRecords(getStoredCustomRecords());
+      setMyVolunteerCodes(getStoredVolunteerCodes());
+    };
+    window.addEventListener('storage', refreshLocalCodes);
+    window.addEventListener(VOLUNTEER_CODES_UPDATED_EVENT, refreshLocalCodes);
+    return () => {
+      window.removeEventListener('storage', refreshLocalCodes);
+      window.removeEventListener(VOLUNTEER_CODES_UPDATED_EVENT, refreshLocalCodes);
+    };
+  }, []);
 
   const runLookup = useCallback(async (codeToSearch: string) => {
     const trimmed = codeToSearch.trim().toUpperCase();

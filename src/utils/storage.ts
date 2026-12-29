@@ -324,16 +324,49 @@ export function saveContactMessage(input: Omit<ContactMessageRecord, 'id' | 'cre
   return record;
 }
 
+export const VOLUNTEER_CODES_UPDATED_EVENT = 'iyilik-volunteer-codes-updated';
+
 export function getStoredVolunteerCodes(): string[] {
+  const seen = new Set<string>();
+  const codes: string[] = [];
+
+  const pushCode = (rawCode: unknown) => {
+    if (typeof rawCode !== 'string') return;
+    const normalized = rawCode.trim().toUpperCase();
+    if (!normalized || seen.has(normalized)) return;
+    seen.add(normalized);
+    codes.push(normalized);
+  };
+
   try {
     const raw = localStorage.getItem(MY_VOLUNTEER_CODES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(pushCode);
+      }
+    }
   } catch {
-    return [];
+    // ignore storage errors
   }
+
+  try {
+    const legacyRaw = localStorage.getItem(VOLUNTEERS_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw);
+      if (Array.isArray(legacyParsed)) {
+        for (const item of legacyParsed) {
+          if (item && typeof item === 'object' && 'id' in item) {
+            pushCode((item as { id?: unknown }).id);
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return codes.slice(0, 5);
 }
 
 export function saveMyVolunteerCode(code: string): void {
@@ -342,6 +375,9 @@ export function saveMyVolunteerCode(code: string): void {
   try {
     const existing = getStoredVolunteerCodes().filter((item) => item !== normalized);
     localStorage.setItem(MY_VOLUNTEER_CODES_KEY, JSON.stringify([normalized, ...existing].slice(0, 5)));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(VOLUNTEER_CODES_UPDATED_EVENT));
+    }
   } catch {
     // ignore storage errors
   }
@@ -362,6 +398,7 @@ export function saveVolunteerApplication(
   } catch {
     // ignore storage errors
   }
+  saveMyVolunteerCode(record.id);
   return record;
 }
 
