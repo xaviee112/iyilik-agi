@@ -402,13 +402,44 @@ export async function adminUpdateRequestStatus(
   if (!supabase) {
     return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('requests')
     .update({ status })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) {
     return { ok: false, error: `Durum güncellenemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Durum veritabanında güncellenemedi. Supabase requests tablosunda UPDATE RLS politikasını kontrol edin.',
+    };
+  }
+  return { ok: true, error: null };
+}
+
+export async function adminDeleteRequest(
+  id: string | number,
+): Promise<{ ok: boolean; error: string | null }> {
+  if (!supabase) {
+    return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
+  }
+  const { data, error } = await supabase
+    .from('requests')
+    .delete()
+    .eq('id', id)
+    .select('id');
+
+  if (error) {
+    return { ok: false, error: `Talep kaydı silinemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Kayıt veritabanından silinemedi. Supabase requests tablosunda authenticated rolü için DELETE yetkisi / RLS politikası eksik olabilir.',
+    };
   }
   return { ok: true, error: null };
 }
@@ -419,9 +450,20 @@ export async function adminDeleteDonation(
   if (!supabase) {
     return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
   }
-  const { error } = await supabase.from('donations').delete().eq('id', id);
+  const { data, error } = await supabase
+    .from('donations')
+    .delete()
+    .eq('id', id)
+    .select('id');
+
   if (error) {
     return { ok: false, error: `Kayıt silinemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Kayıt veritabanından silinemedi. Supabase donations tablosunda authenticated rolü için DELETE yetkisi / RLS politikası eksik olabilir.',
+    };
   }
   return { ok: true, error: null };
 }
@@ -452,13 +494,20 @@ export async function adminSetMessageRead(
   if (!supabase) {
     return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('messages')
     .update({ is_read: isRead })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) {
     return { ok: false, error: `Okundu durumu güncellenemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Mesaj durumu güncellenemedi. Supabase messages tablosunda UPDATE RLS politikasını kontrol edin.',
+    };
   }
   return { ok: true, error: null };
 }
@@ -469,9 +518,20 @@ export async function adminDeleteMessage(
   if (!supabase) {
     return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
   }
-  const { error } = await supabase.from('messages').delete().eq('id', id);
+  const { data, error } = await supabase
+    .from('messages')
+    .delete()
+    .eq('id', id)
+    .select('id');
+
   if (error) {
     return { ok: false, error: `Mesaj silinemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Mesaj veritabanından silinemedi. Supabase messages tablosunda authenticated rolü için DELETE RLS politikasını kontrol edin.',
+    };
   }
   return { ok: true, error: null };
 }

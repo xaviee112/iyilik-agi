@@ -22,6 +22,7 @@ import {
 import {
   adminDeleteDonation,
   adminDeleteMessage,
+  adminDeleteRequest,
   adminFetchMessages,
   adminFetchRequests,
   adminSetMessageRead,
@@ -36,7 +37,11 @@ import {
   type SupabaseRequestRow,
 } from '../lib/supabase';
 
-type AdminTab = 'requests' | 'donations' | 'messages';
+type AdminTab = 'requests' | 'completed' | 'donations' | 'messages';
+
+function isCompletedStatus(status: string): boolean {
+  return status === 'Tamamlandı' || status === 'Teslim Edildi';
+}
 
 const EXTRA_INFO_LABELS: Record<string, string> = {
   category: 'Kategori',
@@ -224,11 +229,36 @@ export function AdminPage() {
     setRequests((prev) =>
       prev.map((item) => (item.id === row.id ? { ...item, status: nextStatus } : item)),
     );
-    showNotice(`${row.tracking_code} durumu "${nextStatus}" olarak güncellendi.`);
+    showNotice(
+      isCompletedStatus(nextStatus)
+        ? `${row.tracking_code} "${nextStatus}" olarak güncellendi ve Tamamlananlar sekmesine taşındı.`
+        : `${row.tracking_code} durumu "${nextStatus}" olarak güncellendi.`,
+    );
+  };
+
+  const handleDeleteRequest = async (row: SupabaseRequestRow) => {
+    if (row.id === undefined) return;
+    if (!window.confirm(`"${row.tracking_code}" kodlu kaydı kalıcı olarak silmek istiyor musunuz?`)) {
+      return;
+    }
+    const key = `req-del-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const res = await adminDeleteRequest(row.id);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Kayıt silinemedi.');
+      return;
+    }
+
+    setRequests((prev) => prev.filter((item) => item.id !== row.id));
+    showNotice(`${row.tracking_code} kaydı kalıcı olarak silindi.`);
   };
 
   const handleDeleteDonation = async (row: PublicDonationRow) => {
-    if (!window.confirm(`"${row.masked_name}" adlı katkı kaydını silmek istiyor musunuz?`)) {
+    if (!window.confirm(`"${row.masked_name}" adlı katkı kaydını kalıcı olarak silmek istiyor musunuz?`)) {
       return;
     }
     const key = `don-${row.id}`;
@@ -244,7 +274,7 @@ export function AdminPage() {
     }
 
     setDonations((prev) => prev.filter((item) => item.id !== row.id));
-    showNotice('Bağış kaydı silindi.');
+    showNotice('Bağış kaydı kalıcı olarak silindi.');
   };
 
   const handleToggleMessageRead = async (row: SupabaseMessageRow) => {
@@ -287,6 +317,12 @@ export function AdminPage() {
     showNotice('Mesaj silindi.');
   };
 
+  const activeRequests = requests.filter(
+    (row) => !isCompletedStatus(normalizeStatusForRequestType(row.status, row.request_type, row.tracking_code)),
+  );
+  const completedRequests = requests.filter((row) =>
+    isCompletedStatus(normalizeStatusForRequestType(row.status, row.request_type, row.tracking_code)),
+  );
   const unreadCount = messages.filter((m) => !m.is_read).length;
 
   // Loading auth state
@@ -447,7 +483,22 @@ export function AdminPage() {
             }`}
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            Talepler ({requests.length})
+            Talepler ({activeRequests.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'completed'}
+            onClick={() => setActiveTab('completed')}
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === 'completed'
+                ? 'bg-[#0052CC] text-white'
+                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Tamamlananlar ({completedRequests.length})
           </button>
 
           <button
@@ -511,16 +562,28 @@ export function AdminPage() {
           </div>
         ) : (
           <div className="mt-6">
-            {/* TAB 1: REQUESTS */}
-            {activeTab === 'requests' && (
-              <div className="space-y-4">
-                {requests.length === 0 ? (
+            {/* TAB 1 (ACTIVE REQUESTS) & TAB 2 (COMPLETED REQUESTS) */}
+            {(activeTab === 'requests' || activeTab === 'completed') && (() => {
+              const list = activeTab === 'requests' ? activeRequests : completedRequests;
+              const emptyText =
+                activeTab === 'requests'
+                  ? 'Aktif inceleme veya süreç aşamasında bekleyen talep bulunmuyor.'
+                  : 'Henüz tamamlanan veya teslim edilen bir kayıt bulunmuyor.';
+
+              if (list.length === 0) {
+                return (
                   <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-[#475569]">
-                    Henüz kayıtlı başvuru veya talep bulunmuyor.
+                    {emptyText}
                   </div>
-                ) : (
-                  requests.map((row) => {
-                    const isBusy = busyKey === `req-${row.id}`;
+                );
+              }
+
+              return (
+                <div className="space-y-4">
+                  {list.map((row) => {
+                    const isUpdating = busyKey === `req-${row.id}`;
+                    const isDeleting = busyKey === `req-del-${row.id}`;
+                    const isBusy = isUpdating || isDeleting;
                     const extraEntries = parseExtraInfo(row.extra_info);
                     const statusOptions = getStatusOptionsForRequestType(
                       row.request_type,
@@ -551,7 +614,7 @@ export function AdminPage() {
                             </span>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex flex-wrap shrink-0 items-center gap-2">
                             <label htmlFor={`status-${row.id}`} className="text-xs font-medium text-[#475569]">
                               Durum:
                             </label>
@@ -570,9 +633,22 @@ export function AdminPage() {
                                 </option>
                               ))}
                             </select>
-                            {isBusy && (
+                            {isUpdating && (
                               <Loader2 className="h-4 w-4 animate-spin text-[#0052CC]" aria-hidden="true" />
                             )}
+                            <button
+                              type="button"
+                              disabled={isBusy || row.id === undefined}
+                              onClick={() => void handleDeleteRequest(row)}
+                              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                              Sil
+                            </button>
                           </div>
                         </div>
 
@@ -649,10 +725,10 @@ export function AdminPage() {
                         )}
                       </div>
                     );
-                  })
-                )}
-              </div>
-            )}
+                  })}
+                </div>
+              );
+            })()}
 
             {/* TAB 2: DONATIONS */}
             {activeTab === 'donations' && (
