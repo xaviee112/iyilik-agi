@@ -36,17 +36,14 @@ export function CommunityPage() {
   const [donations, setDonations] = useState<PublicDonationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [filter, setFilter] = useState<FeedFilter>('all');
 
   const loadDonations = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setErrorDetail(null);
     const result = await fetchPublicDonations();
     setDonations(result.data);
     setError(result.error);
-    setErrorDetail(result.errorDetail);
     setLoading(false);
   }, []);
 
@@ -216,11 +213,6 @@ export function CommunityPage() {
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#475569]">
               {error}
             </p>
-            {errorDetail && (
-              <p className="mx-auto mt-3 max-w-lg break-words rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 font-mono text-xs text-slate-600">
-                Teknik detay: {errorDetail}
-              </p>
-            )}
             <button
               type="button"
               data-hc="primary"

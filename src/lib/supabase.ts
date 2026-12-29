@@ -52,17 +52,11 @@ export function maskDonorNameForFeed(fullName: string): string {
 export async function fetchPublicDonations(): Promise<{
   data: PublicDonationRow[];
   error: string | null;
-  errorDetail: string | null;
 }> {
   if (!supabase) {
-    const missing = [
-      !supabaseUrl ? 'VITE_SUPABASE_URL' : null,
-      !supabaseAnonKey ? 'VITE_SUPABASE_ANON_KEY' : null,
-    ].filter(Boolean);
     return {
       data: [],
       error: 'Canlı katkı akışı bağlantısı şu anda yapılandırılmamış. Lütfen kısa süre sonra tekrar deneyin.',
-      errorDetail: `Supabase istemcisi başlatılamadı (eksik ortam değişkeni: ${missing.join(', ')}).`,
     };
   }
 
@@ -74,29 +68,20 @@ export async function fetchPublicDonations(): Promise<{
       .limit(100);
 
     if (error) {
-      const detailParts = [
-        error.code ? `[${error.code}]` : null,
-        error.message,
-        error.details ? `— ${error.details}` : null,
-        error.hint ? `(${error.hint})` : null,
-      ].filter(Boolean);
       return {
         data: [],
         error: 'Katkı listesi şu anda yüklenemedi. Lütfen birkaç saniye sonra yeniden deneyin.',
-        errorDetail: detailParts.join(' '),
       };
     }
 
     return {
       data: (data as PublicDonationRow[]) ?? [],
       error: null,
-      errorDetail: null,
     };
-  } catch (err) {
+  } catch {
     return {
       data: [],
       error: 'Sunucuya bağlanırken bir sorun oluştu. İnternet bağlantınızı kontrol edip tekrar deneyin.',
-      errorDetail: err instanceof Error ? err.message : String(err),
     };
   }
 }
