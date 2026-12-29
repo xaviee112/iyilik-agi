@@ -7,6 +7,7 @@ import {
   Copy,
   FileCheck2,
   FileText,
+  HandHeart,
   Loader2,
   MapPin,
   Package,
@@ -22,7 +23,12 @@ import {
   RequestTrackingRecord,
   TrackingRecord,
 } from '../data/platformData';
-import { findTrackingRecord, formatCurrencyTRY, getStoredCustomRecords } from '../utils/storage';
+import {
+  findTrackingRecord,
+  formatCurrencyTRY,
+  getStoredCustomRecords,
+  getStoredVolunteerCodes,
+} from '../utils/storage';
 import {
   fetchRequestStatusByCode,
   getStatusOptionsForRequestType,
@@ -46,10 +52,12 @@ export function TrackingPage() {
   const [notFound, setNotFound] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [customRecords, setCustomRecords] = useState<TrackingRecord[]>([]);
+  const [myVolunteerCodes, setMyVolunteerCodes] = useState<string[]>([]);
   const searchSeqRef = useRef(0);
 
   useEffect(() => {
     setCustomRecords(getStoredCustomRecords());
+    setMyVolunteerCodes(getStoredVolunteerCodes());
   }, [record, liveRecord]);
 
   const runLookup = useCallback(async (codeToSearch: string) => {
@@ -147,6 +155,34 @@ export function TrackingPage() {
               Sorgula
             </button>
           </form>
+
+          {/* User's own locally saved volunteer application code(s) */}
+          {myVolunteerCodes.length > 0 && (
+            <div
+              data-hc="surface"
+              className="mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs"
+            >
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                <HandHeart className="h-4 w-4 text-[#0052CC]" aria-hidden="true" />
+                Son Gönüllü Başvurunuz (Hızlı Sorgula):
+              </span>
+              {myVolunteerCodes.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  data-hc={searchedCode === code ? 'primary' : 'secondary'}
+                  onClick={() => performSearch(code)}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-semibold transition-colors ${
+                    searchedCode === code
+                      ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                      : 'border-blue-200 bg-white text-[#0052CC] hover:border-[#0052CC] hover:bg-[#0052CC]/6'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Clickable Sample Codes */}
           <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs">

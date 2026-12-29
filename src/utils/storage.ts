@@ -15,6 +15,7 @@ const TRACKING_STORAGE_KEY = 'iyilik_agi_tracking_v1';
 const REQUESTS_STORAGE_KEY = 'iyilik_agi_requests_v1';
 const MESSAGES_STORAGE_KEY = 'iyilik_agi_messages_v1';
 const VOLUNTEERS_STORAGE_KEY = 'iyilik_agi_volunteers_v1';
+const MY_VOLUNTEER_CODES_KEY = 'iyilik_agi_my_volunteer_codes';
 
 export interface ContactMessageRecord {
   id: string;
@@ -321,6 +322,29 @@ export function saveContactMessage(input: Omit<ContactMessageRecord, 'id' | 'cre
     // ignore storage errors
   }
   return record;
+}
+
+export function getStoredVolunteerCodes(): string[] {
+  try {
+    const raw = localStorage.getItem(MY_VOLUNTEER_CODES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function saveMyVolunteerCode(code: string): void {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return;
+  try {
+    const existing = getStoredVolunteerCodes().filter((item) => item !== normalized);
+    localStorage.setItem(MY_VOLUNTEER_CODES_KEY, JSON.stringify([normalized, ...existing].slice(0, 5)));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function saveVolunteerApplication(

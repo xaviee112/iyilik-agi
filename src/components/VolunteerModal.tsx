@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, HandHeart, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, HandHeart, X } from 'lucide-react';
 import { VOLUNTEER_AREAS, VolunteerArea } from '../data/platformData';
-import { saveVolunteerApplication } from '../utils/storage';
+import { saveMyVolunteerCode, saveVolunteerApplication } from '../utils/storage';
 import { insertTrackingRequest } from '../lib/supabase';
+import { useRouter } from '../context/RouterContext';
 
 interface VolunteerModalProps {
   open: boolean;
@@ -10,6 +11,7 @@ interface VolunteerModalProps {
 }
 
 export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
+  const { navigate } = useRouter();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -17,6 +19,7 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +40,14 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
   const resetAndClose = () => {
     setError('');
     setSubmittedRef(null);
+    setCopiedCode(false);
     onClose();
+  };
+
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 1800);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -69,6 +79,7 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
       area,
       note: trimmedNote,
     });
+    saveMyVolunteerCode(saved.id);
 
     void insertTrackingRequest({
       trackingCode: saved.id,
@@ -86,6 +97,7 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
     });
 
     setSubmittedRef(saved.id);
+    setCopiedCode(false);
     setFullName('');
     setPhone('');
     setEmail('');
@@ -139,20 +151,52 @@ export function VolunteerModal({ open, onClose }: VolunteerModalProps) {
               Başvurunuz Başarıyla Alındı
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-              Sağlıkta dayanışma ağımıza katılmak istediğiniz için teşekkür ederiz. Gönüllü koordinasyon ekibimiz en kısa sürede sizinle iletişime geçecektir.
+              Sağlıkta dayanışma ağımıza katılmak istediğiniz için teşekkür ederiz. Başvuru kodunuz cihazınıza kaydedildi; dilediğiniz zaman Takip sayfasından durumunu sorgulayabilirsiniz.
             </p>
-            <div data-hc="surface" className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-sm">
-              <span className="text-[#475569]">Başvuru Referans Kodunuz: </span>
-              <strong className="font-mono text-[#0052CC] tabular-nums">{submittedRef}</strong>
+            <div data-hc="surface" className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+              <p className="text-xs font-medium text-[#475569]">Başvuru Takip Kodunuz</p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+                <strong className="font-mono text-xl font-semibold tracking-wider text-[#0052CC] tabular-nums">
+                  {submittedRef}
+                </strong>
+                <button
+                  type="button"
+                  data-hc="secondary"
+                  onClick={() => handleCopyCode(submittedRef)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-slate-50"
+                >
+                  {copiedCode ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {copiedCode ? 'Kopyalandı' : 'Kodu Kopyala'}
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              data-hc="primary"
-              onClick={resetAndClose}
-              className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#0052CC] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8]"
-            >
-              Tamam
-            </button>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-center">
+              <button
+                type="button"
+                data-hc="primary"
+                onClick={() => {
+                  const targetCode = submittedRef;
+                  resetAndClose();
+                  navigate(`/tracking?code=${encodeURIComponent(targetCode)}`);
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8] sm:w-auto"
+              >
+                Başvurumu Sorgula
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-hc="secondary"
+                onClick={resetAndClose}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition-colors hover:bg-slate-50 sm:w-auto"
+              >
+                Tamam
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
