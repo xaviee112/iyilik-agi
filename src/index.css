@@ -353,25 +353,6 @@ html.high-contrast [tabindex]:focus-visible {
   box-shadow: 0 0 0 5px #000000 !important;
 }
 
-/* Brand logo text contrast in dark / forced dark mode */
-.brand-logo-title-dark {
-  color: #ffffff !important;
-}
-
-.brand-logo-subtitle-dark {
-  color: #cbd5e1 !important;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not(.high-contrast) .brand-logo-title {
-    color: #ffffff !important;
-  }
-
-  html:not(.high-contrast) .brand-logo-subtitle {
-    color: #cbd5e1 !important;
-  }
-}
-
 @page {
   size: A4;
   margin: 14mm;
@@ -409,14 +390,6 @@ html.high-contrast [tabindex]:focus-visible {
     border: 1px solid #cbd5e1 !important;
     background: #ffffff !important;
     break-inside: avoid;
-  }
-
-  .printable-document .brand-logo-title {
-    color: #0f172a !important;
-  }
-
-  .printable-document .brand-logo-subtitle {
-    color: #475569 !important;
   }
 
   .print-only {
