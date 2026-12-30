@@ -111,7 +111,6 @@ export interface KvkkReceipt {
   transactionDate: string;
   donorMasked: string;
   recipientMasked: string;
-  recipientTcMasked: string;
   maskedIban: string;
   amount: number;
   purpose: string;
@@ -224,7 +223,6 @@ export const INITIAL_TRACKING_RECORDS: TrackingRecord[] = [
       transactionDate: '16 Şubat 2026 · 09:42',
       donorMasked: 'M*** K****',
       recipientMasked: 'A*** Y****',
-      recipientTcMasked: '14*********82',
       maskedIban: 'TR** **** **** 4521',
       amount: 1000,
       purpose: 'Solunum cihazı bakım kiti ve tıbbi sarf desteği',

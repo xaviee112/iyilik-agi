@@ -31,10 +31,15 @@ import {
   VOLUNTEER_CODES_UPDATED_EVENT,
 } from '../utils/storage';
 import {
+  extractRecipientInfoFromExtra,
   fetchRequestStatusByCode,
   getStatusOptionsForRequestType,
+  isCashDonationRequest,
   maskDonorNameForFeed,
+  maskIbanForReceipt,
+  maskPersonNameForReceipt,
   normalizeStatusForRequestType,
+  parseExtraInfoObject,
   type SupabaseRequestRow,
 } from '../lib/supabase';
 import { useRouter } from '../context/RouterContext';
@@ -141,7 +146,8 @@ export function TrackingPage() {
             prev.detail === data.detail &&
             prev.location === data.location &&
             prev.request_type === data.request_type &&
-            prev.requester_name === data.requester_name
+            prev.requester_name === data.requester_name &&
+            JSON.stringify(prev.extra_info ?? null) === JSON.stringify(data.extra_info ?? null)
           ) {
             return prev;
           }
@@ -408,6 +414,12 @@ function CashTrackingView({
   copiedCode: boolean;
   onCopyCode: (code: string) => void;
 }) {
+  const recipientDisplay = record.receipt.recipientMasked || 'Eşleştirme bekleniyor';
+  const ibanDisplay = record.receipt.maskedIban || 'Bekleniyor';
+  const isRecipientPending = recipientDisplay === 'Eşleştirme bekleniyor';
+  const isIbanPending = ibanDisplay === 'Bekleniyor';
+  const hasMatchedRecipient = !isRecipientPending && !isIbanPending;
+
   return (
     <div className="space-y-8">
       {/* Top Summary */}
@@ -495,7 +507,9 @@ function CashTrackingView({
           >
             <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
             <p>
-              Dijital dekontunuz ödeme onayıyla birlikte oluşturuldu ve aşağıda görüntülenmeye hazır.
+              {hasMatchedRecipient
+                ? 'Dijital dekontunuz ödeme ve teslim onayıyla birlikte güncellendi; eşleştirilen ihtiyaç sahibi ve alıcı bilgileri aşağıda görüntülenmeye hazır.'
+                : 'Bağışınız İyilik Ağı kurumsal havuzuna aktarılmış ve dijital dekontunuz oluşturulmuştur. İhtiyaç sahibi eşleştirmesi ve teslim tamamlandığında alıcı bilgileri bu dekontta ve aşağıda güncellenecektir.'}
             </p>
           </div>
         </div>
@@ -552,20 +566,22 @@ function CashTrackingView({
             </div>
             <div>
               <p className="text-xs font-medium text-[#475569]">İhtiyaç Sahibi (Maskeli)</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A]">
-                {record.receipt.recipientMasked}
+              <p
+                className={`mt-1 text-sm font-semibold ${
+                  isRecipientPending ? 'font-sans italic text-[#475569]' : 'font-mono text-[#0F172A]'
+                }`}
+              >
+                {recipientDisplay}
               </p>
             </div>
-            <div>
-              <p className="text-xs font-medium text-[#475569]">TC Kimlik No (Maskeli)</p>
-              <p className="mt-1 font-mono text-sm font-medium text-[#0F172A] tabular-nums">
-                {record.receipt.recipientTcMasked}
-              </p>
-            </div>
-            <div>
+            <div className="sm:col-span-2">
               <p className="text-xs font-medium text-[#475569]">Alıcı IBAN (Maskeli)</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
-                {record.receipt.maskedIban}
+              <p
+                className={`mt-1 text-sm font-semibold tabular-nums ${
+                  isIbanPending ? 'font-sans italic text-[#475569]' : 'font-mono text-[#0F172A]'
+                }`}
+              >
+                {ibanDisplay}
               </p>
             </div>
           </div>
@@ -1026,6 +1042,14 @@ function syncCashRecordWithLiveStatus(
         ? 'Eşleştirildi · İhtiyaç Sahibi Eşleştirildi'
         : 'İnceleniyor · Bağış Alındı ve Onaylandı';
 
+  const { recipientName, recipientIban } = extractRecipientInfoFromExtra(live.extra_info);
+  const recipientMasked = recipientName
+    ? maskPersonNameForReceipt(recipientName)
+    : record.receipt.recipientMasked || 'Eşleştirme bekleniyor';
+  const maskedIban = recipientIban
+    ? maskIbanForReceipt(recipientIban)
+    : record.receipt.maskedIban || 'Bekleniyor';
+
   return {
     ...record,
     statusLabel,
@@ -1034,6 +1058,11 @@ function syncCashRecordWithLiveStatus(
       completed: idx <= completedMaxIndex,
       current: idx === completedMaxIndex,
     })),
+    receipt: {
+      ...record.receipt,
+      recipientMasked,
+      maskedIban,
+    },
   };
 }
 
@@ -1139,14 +1168,28 @@ function LiveRpcTrackingView({
       : stageOptions.length === 5
         ? 'sm:grid-cols-2 lg:grid-cols-5'
         : 'sm:grid-cols-4';
-  const isCash =
-    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('nakdi') ||
-    (record.request_type ?? '').toLocaleLowerCase('tr-TR').includes('para') ||
-    record.tracking_code.toUpperCase().startsWith('IYI-PAR-') ||
-    record.tracking_code.toUpperCase().startsWith('IYI-ONL-');
+  const isCash = isCashDonationRequest(record.request_type, record.tracking_code);
+  const extraObj = parseExtraInfoObject(record.extra_info);
+  const { recipientName, recipientIban } = extractRecipientInfoFromExtra(record.extra_info);
+  const recipientMasked = recipientName ? maskPersonNameForReceipt(recipientName) : 'Eşleştirme bekleniyor';
+  const maskedIban = recipientIban ? maskIbanForReceipt(recipientIban) : 'Bekleniyor';
+  const hasMatchedRecipient = Boolean(recipientName && recipientIban);
+  const liveReceiptNumber =
+    typeof extraObj.receiptNumber === 'string' && extraObj.receiptNumber.trim()
+      ? extraObj.receiptNumber.trim()
+      : `DKT-${record.tracking_code.replace(/^IYI-PAR-/i, '')}`;
+  const liveAmountLabel =
+    typeof extraObj.amount === 'string' && extraObj.amount.trim()
+      ? extraObj.amount.trim()
+      : (record.detail?.split('·')[0]?.trim() || 'Doğrulandı');
+  const livePurposeLabel =
+    typeof extraObj.purpose === 'string' && extraObj.purpose.trim()
+      ? extraObj.purpose.trim()
+      : (record.detail || 'Genel Medikal Ekipman ve Bakım Havuzu');
 
   return (
-    <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+    <div className="space-y-8">
+      <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 no-print">
       <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-medium text-[#475569]">
@@ -1260,11 +1303,128 @@ function LiveRpcTrackingView({
           >
             <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0052CC]" aria-hidden="true" />
             <p>
-              Dijital dekontunuz ödeme onayıyla birlikte oluşturuldu ve işlem kaydınız doğrulandı.
+              {hasMatchedRecipient
+                ? 'Dijital dekontunuz ödeme ve teslim onayıyla birlikte güncellendi; eşleştirilen ihtiyaç sahibi ve alıcı bilgileri aşağıda görüntülenmeye hazır.'
+                : 'Bağışınız İyilik Ağı kurumsal havuzuna aktarılmış ve dijital dekontunuz oluşturulmuştur. İhtiyaç sahibi eşleştirmesi ve teslim tamamlandığında alıcı bilgileri bu dekontta ve aşağıda güncellenecektir.'}
             </p>
           </div>
         )}
       </div>
+      </div>
+
+      {isCash && (
+        <div
+          id="kvkk-receipt-printable"
+          data-hc="surface"
+          className="printable-document overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <div data-hc="dark" className="flex items-center gap-3 bg-[#0F172A] px-6 py-5 text-white sm:px-8">
+            <FileCheck2 className="h-6 w-6 shrink-0 text-blue-300" aria-hidden="true" />
+            <div>
+              <h3 className="font-display text-base font-bold">
+                Dijital Onay / Dekont Kartı
+              </h3>
+              <p className="text-xs text-slate-300">
+                Doğrulanmış Dijital Dekont
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+              <Logo compact />
+              <div className="text-left sm:text-right">
+                <p className="font-display text-sm font-bold text-[#0F172A]">
+                  İyilik Ağı — Resmi Bağış ve Takip Belgesi
+                </p>
+                <p className="mt-0.5 text-xs text-[#475569]">
+                  Takip Kodu: <strong className="font-mono text-[#0052CC] tabular-nums">{record.tracking_code}</strong> · Doğrulanmış Dijital Kayıt
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-medium text-[#475569]">Dekont Numarası</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+                  {liveReceiptNumber}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-[#475569]">İşlem Tarihi</p>
+                <p className="mt-1 text-sm font-medium text-[#0F172A] tabular-nums">
+                  {formatLiveDate(record.created_at)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-[#475569]">Bağışçı (Maskeli)</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#0F172A]">
+                  {record.requester_name ? maskPersonNameForReceipt(record.requester_name) : 'Kayıtlı Bağışçı'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-[#475569]">İhtiyaç Sahibi (Maskeli)</p>
+                <p
+                  className={`mt-1 text-sm font-semibold ${
+                    !recipientName ? 'font-sans italic text-[#475569]' : 'font-mono text-[#0F172A]'
+                  }`}
+                >
+                  {recipientMasked}
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-xs font-medium text-[#475569]">Alıcı IBAN (Maskeli)</p>
+                <p
+                  className={`mt-1 text-sm font-semibold tabular-nums ${
+                    !recipientIban ? 'font-sans italic text-[#475569]' : 'font-mono text-[#0F172A]'
+                  }`}
+                >
+                  {maskedIban}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-medium text-[#475569]">Destek Açıklaması</p>
+                <p className="mt-1 text-sm font-medium text-[#18181B]">{livePurposeLabel}</p>
+                <p className="mt-1 text-xs text-slate-500">Türkiye İş Bankası · Doğrulanmış Ödeme</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="text-xs font-medium text-[#475569]">Doğrulanan Tutar</p>
+                <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-[#0052CC]">
+                  {liveAmountLabel}
+                </p>
+              </div>
+            </div>
+
+            <div data-hc="surface" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-4 py-3 text-xs text-[#475569]">
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                İşlem Onaylandı · Doğrulandı · Dijital Dekont
+              </span>
+              <span className="font-mono font-medium text-[#0F172A]">
+                Durum: {normalizedStatus}
+              </span>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between no-print">
+              <p className="text-xs text-[#475569]">
+                Resmi A4 dekont çıktısı almak veya cihazınıza PDF olarak kaydetmek için butonu kullanabilirsiniz.
+              </p>
+              <button
+                type="button"
+                data-hc="primary"
+                onClick={() => window.print()}
+                className="inline-flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0052CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0043A8] sm:w-auto"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Dekont Al / Yazdır
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

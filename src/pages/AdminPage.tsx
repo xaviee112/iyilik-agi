@@ -15,6 +15,7 @@ import {
   MapPin,
   Phone,
   RefreshCw,
+  Save,
   ShieldCheck,
   Trash2,
   User,
@@ -26,10 +27,14 @@ import {
   adminFetchMessages,
   adminFetchRequests,
   adminSetMessageRead,
+  adminUpdateRequestExtraInfo,
   adminUpdateRequestStatus,
+  extractRecipientInfoFromExtra,
   fetchPublicDonations,
   getStatusOptionsForRequestType,
+  isCashDonationRequest,
   normalizeStatusForRequestType,
+  parseExtraInfoObject,
   supabase,
   type PublicDonationRow,
   type RequestStatus,
@@ -58,6 +63,8 @@ const EXTRA_INFO_LABELS: Record<string, string> = {
   reportFileName: 'Yüklenen Belge',
   area: 'Destek Alanı',
   note: 'Gönüllü Notu',
+  recipient_name: 'İhtiyaç Sahibi Ad Soyad',
+  recipient_iban: 'Alıcı IBAN',
 };
 
 function parseExtraInfo(raw: SupabaseRequestRow['extra_info']): Array<[string, string]> {
@@ -113,6 +120,9 @@ export function AdminPage() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [recipientDrafts, setRecipientDrafts] = useState<
+    Record<string, { recipientName: string; recipientIban: string }>
+  >({});
 
   useEffect(() => {
     if (!supabase) {
@@ -255,6 +265,68 @@ export function AdminPage() {
 
     setRequests((prev) => prev.filter((item) => item.id !== row.id));
     showNotice(`${row.tracking_code} kaydı kalıcı olarak silindi.`);
+  };
+
+  const getRecipientDraft = (row: SupabaseRequestRow) => {
+    const rowKey = String(row.id ?? row.tracking_code);
+    if (recipientDrafts[rowKey]) return recipientDrafts[rowKey];
+    return extractRecipientInfoFromExtra(row.extra_info);
+  };
+
+  const updateRecipientDraft = (
+    row: SupabaseRequestRow,
+    field: 'recipientName' | 'recipientIban',
+    value: string,
+  ) => {
+    const rowKey = String(row.id ?? row.tracking_code);
+    const current = getRecipientDraft(row);
+    setRecipientDrafts((prev) => ({
+      ...prev,
+      [rowKey]: {
+        ...current,
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleSaveRecipientInfo = async (row: SupabaseRequestRow) => {
+    if (row.id === undefined) return;
+    const draft = getRecipientDraft(row);
+    const trimmedName = draft.recipientName.trim();
+    const trimmedIban = draft.recipientIban.trim().toUpperCase();
+
+    const key = `req-rec-${row.id}`;
+    setBusyKey(key);
+    setDataError(null);
+
+    const nextExtra = parseExtraInfoObject(row.extra_info);
+    if (trimmedName) {
+      nextExtra.recipient_name = trimmedName;
+    } else {
+      delete nextExtra.recipient_name;
+    }
+    if (trimmedIban) {
+      nextExtra.recipient_iban = trimmedIban;
+    } else {
+      delete nextExtra.recipient_iban;
+    }
+
+    const res = await adminUpdateRequestExtraInfo(row.id, nextExtra);
+    setBusyKey(null);
+
+    if (!res.ok) {
+      setDataError(res.error ?? 'Alıcı bilgileri kaydedilemedi.');
+      return;
+    }
+
+    setRequests((prev) =>
+      prev.map((item) => (item.id === row.id ? { ...item, extra_info: nextExtra } : item)),
+    );
+    showNotice(
+      trimmedName || trimmedIban
+        ? `${row.tracking_code} için alıcı bilgileri kaydedildi ve takip dekontuna yansıtıldı.`
+        : `${row.tracking_code} için alıcı bilgileri temizlendi.`,
+    );
   };
 
   const handleDeleteDonation = async (row: PublicDonationRow) => {
@@ -723,6 +795,76 @@ export function AdminPage() {
                             </dl>
                           </div>
                         )}
+
+                        {isCashDonationRequest(row.request_type, row.tracking_code) && (() => {
+                          const draft = getRecipientDraft(row);
+                          const isSavingRecipient = busyKey === `req-rec-${row.id}`;
+                          return (
+                            <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-xs font-semibold text-[#0F172A]">
+                                  Dekont Alıcı Bilgileri (İhtiyaç Sahibi Eşleştirme)
+                                </p>
+                                <span className="text-[11px] text-[#475569]">
+                                  Takip ekranında otomatik maskelenir (örn. A*** Y**** · TR** **** **** 4521)
+                                </span>
+                              </div>
+                              <div className="mt-3 grid gap-3 sm:grid-cols-12 sm:items-end">
+                                <div className="sm:col-span-5">
+                                  <label
+                                    htmlFor={`rec-name-${row.id}`}
+                                    className="block text-xs font-medium text-[#475569]"
+                                  >
+                                    İhtiyaç Sahibi Ad Soyad
+                                  </label>
+                                  <input
+                                    id={`rec-name-${row.id}`}
+                                    type="text"
+                                    value={draft.recipientName}
+                                    onChange={(e) =>
+                                      updateRecipientDraft(row, 'recipientName', e.target.value)
+                                    }
+                                    placeholder="Örn: Ayşe Yılmaz"
+                                    className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
+                                  />
+                                </div>
+                                <div className="sm:col-span-5">
+                                  <label
+                                    htmlFor={`rec-iban-${row.id}`}
+                                    className="block text-xs font-medium text-[#475569]"
+                                  >
+                                    Alıcı IBAN
+                                  </label>
+                                  <input
+                                    id={`rec-iban-${row.id}`}
+                                    type="text"
+                                    value={draft.recipientIban}
+                                    onChange={(e) =>
+                                      updateRecipientDraft(row, 'recipientIban', e.target.value.toUpperCase())
+                                    }
+                                    placeholder="TR33 0006 1005 1978 6457 8445 21"
+                                    className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-[#0F172A] placeholder:font-sans placeholder:text-slate-400 focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20"
+                                  />
+                                </div>
+                                <div className="sm:col-span-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || isSavingRecipient || row.id === undefined}
+                                    onClick={() => void handleSaveRecipientInfo(row)}
+                                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#0052CC] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0043A8] disabled:opacity-60"
+                                  >
+                                    {isSavingRecipient ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                    Kaydet
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     );
                   })}

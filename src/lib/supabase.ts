@@ -318,6 +318,7 @@ export async function fetchRequestStatusByCode(code: string): Promise<{
         location: typed.location ?? null,
         request_type: typed.request_type ?? null,
         detail: typed.detail ?? null,
+        extra_info: typed.extra_info ?? null,
         status: typed.status || 'İnceleniyor',
         created_at: typed.created_at ?? null,
       },
@@ -330,6 +331,74 @@ export async function fetchRequestStatusByCode(code: string): Promise<{
       error: 'Canlı sorgulama sırasında bir bağlantı hatası oluştu.',
     };
   }
+}
+
+export function isCashDonationRequest(requestType?: string | null, trackingCode?: string | null): boolean {
+  const normalizedType = (requestType ?? '').toLocaleLowerCase('tr-TR');
+  const normalizedCode = (trackingCode ?? '').trim().toUpperCase();
+  return (
+    normalizedType.includes('nakdi') ||
+    normalizedType.includes('para') ||
+    normalizedType.includes('nakit') ||
+    normalizedCode.startsWith('IYI-PAR-') ||
+    normalizedCode.startsWith('IYI-ONL-')
+  );
+}
+
+/**
+ * Masks full name for receipts: "Ayşe Yılmaz" -> "A*** Y****"
+ */
+export function maskPersonNameForReceipt(fullName: string): string {
+  const trimmed = fullName.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('*')) return trimmed;
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  return parts
+    .map((part) => {
+      if (part.length <= 1) return `${part.toLocaleUpperCase('tr-TR')}***`;
+      return `${part[0].toLocaleUpperCase('tr-TR')}${'*'.repeat(Math.min(part.length - 1, 4))}`;
+    })
+    .join(' ');
+}
+
+/**
+ * Masks IBAN for receipts: "TR33 0006 1005 1978 6457 8445 21" -> "TR** **** **** 4521"
+ */
+export function maskIbanForReceipt(iban: string): string {
+  const trimmed = iban.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('*')) return trimmed;
+  const compact = trimmed.replace(/\s+/g, '').toUpperCase();
+  if (compact.length < 6) return compact;
+  const prefix = compact.slice(0, 2);
+  const last4 = compact.slice(-4);
+  return `${prefix}** **** **** ${last4}`;
+}
+
+export function parseExtraInfoObject(
+  extraInfo?: Record<string, unknown> | string | null,
+): Record<string, unknown> {
+  if (!extraInfo) return {};
+  if (typeof extraInfo === 'string') {
+    try {
+      const parsed = JSON.parse(extraInfo);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof extraInfo === 'object' && !Array.isArray(extraInfo) ? { ...extraInfo } : {};
+}
+
+export function extractRecipientInfoFromExtra(
+  extraInfo?: Record<string, unknown> | string | null,
+): { recipientName: string; recipientIban: string } {
+  const obj = parseExtraInfoObject(extraInfo);
+  const recipientName = typeof obj.recipient_name === 'string' ? obj.recipient_name.trim() : '';
+  const recipientIban = typeof obj.recipient_iban === 'string' ? obj.recipient_iban.trim() : '';
+  return { recipientName, recipientIban };
 }
 
 // ---------------------------------------------------------------------------
@@ -415,6 +484,31 @@ export async function adminUpdateRequestStatus(
     return {
       ok: false,
       error: 'Durum veritabanında güncellenemedi. Supabase requests tablosunda UPDATE RLS politikasını kontrol edin.',
+    };
+  }
+  return { ok: true, error: null };
+}
+
+export async function adminUpdateRequestExtraInfo(
+  id: string | number,
+  extraInfo: Record<string, unknown>,
+): Promise<{ ok: boolean; error: string | null }> {
+  if (!supabase) {
+    return { ok: false, error: 'Supabase bağlantısı yapılandırılmamış.' };
+  }
+  const { data, error } = await supabase
+    .from('requests')
+    .update({ extra_info: extraInfo })
+    .eq('id', id)
+    .select('id');
+
+  if (error) {
+    return { ok: false, error: `Alıcı bilgileri güncellenemedi: ${error.message}` };
+  }
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: 'Alıcı bilgileri veritabanında güncellenemedi. Supabase requests tablosunda UPDATE RLS politikasını kontrol edin.',
     };
   }
   return { ok: true, error: null };
