@@ -3,40 +3,34 @@ interface LogoProps {
   compact?: boolean;
 }
 
-const LOGO_SRC = '/assets/iyilik-agi-logo.png';
+const ICON_SRC = '/assets/iyilik-agi-icon.png';
 
 export function Logo({ variant = 'light', compact = false }: LogoProps) {
   const isDark = variant === 'dark';
 
-  if (isDark) {
-    return (
-      <div
-        data-hc="logo-surface"
-        style={{ colorScheme: 'light' }}
-        className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-3.5 py-2 shadow-sm ring-1 ring-white/20"
-      >
-        <img
-          src={LOGO_SRC}
-          alt="İyilik Ağı - Sağlıkta Dayanışma Platformu"
-          className={`${compact ? 'h-8 sm:h-9' : 'h-10 sm:h-11'} w-auto object-contain select-none`}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div
-      data-hc="logo-surface"
-      style={{ colorScheme: 'light' }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80 ${
-        compact ? 'px-2.5 py-1' : 'px-3 py-1.5'
-      }`}
-    >
+    <div className="inline-flex shrink-0 items-center gap-2.5 select-none">
       <img
-        src={LOGO_SRC}
-        alt="İyilik Ağı - Sağlıkta Dayanışma Platformu"
-        className={`${compact ? 'h-8 sm:h-9' : 'h-9 sm:h-10'} w-auto object-contain select-none`}
+        src={ICON_SRC}
+        alt="İyilik Ağı logosu"
+        className={`${compact ? 'h-9 w-9' : 'h-10 w-10 sm:h-11 sm:w-11'} shrink-0 object-contain`}
       />
+      <div className="flex flex-col leading-none">
+        <span
+          className={`font-display font-extrabold tracking-tight ${
+            compact ? 'text-lg sm:text-xl' : 'text-xl sm:text-[22px]'
+          } ${isDark ? 'text-white' : 'text-slate-900'}`}
+        >
+          İYİLİKAĞI
+        </span>
+        <span
+          className={`mt-1 font-medium ${
+            compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+          } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+        >
+          Sağlıkta Dayanışma Platformu
+        </span>
+      </div>
     </div>
   );
 }
