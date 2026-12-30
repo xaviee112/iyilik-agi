@@ -26,9 +26,11 @@ import {
 import {
   findTrackingRecord,
   formatCurrencyTRY,
-  getStoredCustomRecords,
+  getQuickTrackingItems,
   getStoredVolunteerCodes,
+  QUICK_TRACKING_UPDATED_EVENT,
   VOLUNTEER_CODES_UPDATED_EVENT,
+  type QuickTrackingItem,
 } from '../utils/storage';
 import {
   extractCargoTrackingNoFromExtra,
@@ -49,34 +51,38 @@ import { Logo } from '../components/Logo';
 
 export function TrackingPage() {
   const { getQueryParam, navigate } = useRouter();
-  const initialCode = getQueryParam('code') || 'IYI-PAR-2026-109';
+  const initialCode = getQueryParam('code') || getQuickTrackingItems()[0]?.code || '';
 
   const [query, setQuery] = useState(initialCode);
-  const [record, setRecord] = useState<TrackingRecord | undefined>(() => findTrackingRecord(initialCode));
+  const [record, setRecord] = useState<TrackingRecord | undefined>(() =>
+    initialCode ? findTrackingRecord(initialCode) : undefined,
+  );
   const [liveRecord, setLiveRecord] = useState<SupabaseRequestRow | null>(null);
   const [rpcLoading, setRpcLoading] = useState(false);
   const [rpcError, setRpcError] = useState<string | null>(null);
   const [searchedCode, setSearchedCode] = useState(initialCode);
   const [notFound, setNotFound] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [customRecords, setCustomRecords] = useState<TrackingRecord[]>(() => getStoredCustomRecords());
+  const [quickItems, setQuickItems] = useState<QuickTrackingItem[]>(() => getQuickTrackingItems());
   const [myVolunteerCodes, setMyVolunteerCodes] = useState<string[]>(() => getStoredVolunteerCodes());
   const searchSeqRef = useRef(0);
 
   useEffect(() => {
-    setCustomRecords(getStoredCustomRecords());
+    setQuickItems(getQuickTrackingItems());
     setMyVolunteerCodes(getStoredVolunteerCodes());
   }, [record, liveRecord]);
 
   useEffect(() => {
     const refreshLocalCodes = () => {
-      setCustomRecords(getStoredCustomRecords());
+      setQuickItems(getQuickTrackingItems());
       setMyVolunteerCodes(getStoredVolunteerCodes());
     };
     window.addEventListener('storage', refreshLocalCodes);
+    window.addEventListener(QUICK_TRACKING_UPDATED_EVENT, refreshLocalCodes);
     window.addEventListener(VOLUNTEER_CODES_UPDATED_EVENT, refreshLocalCodes);
     return () => {
       window.removeEventListener('storage', refreshLocalCodes);
+      window.removeEventListener(QUICK_TRACKING_UPDATED_EVENT, refreshLocalCodes);
       window.removeEventListener(VOLUNTEER_CODES_UPDATED_EVENT, refreshLocalCodes);
     };
   }, []);
@@ -119,6 +125,7 @@ export function TrackingPage() {
 
   useEffect(() => {
     const paramCode = getQueryParam('code') || initialCode;
+    if (!paramCode) return;
     void runLookup(paramCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getQueryParam, runLookup]);
@@ -261,84 +268,47 @@ export function TrackingPage() {
             </div>
           )}
 
-          {/* Clickable Sample Codes */}
+          {/* Dynamic FIFO Quick Lookup (last 4 donations / requests on this device) */}
           <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
             <span className="font-medium text-[#475569]">Hızlı sorgulama:</span>
-            <button
-              type="button"
-              data-hc={searchedCode === 'IYI-PAR-2026-109' ? 'primary' : 'secondary'}
-              onClick={() => performSearch('IYI-PAR-2026-109')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
-                searchedCode === 'IYI-PAR-2026-109'
-                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
-                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
-              }`}
-            >
-              IYI-PAR-2026-109
-              <span className="font-sans text-[#475569]">· Para Bağışı</span>
-            </button>
-            <button
-              type="button"
-              data-hc={searchedCode === 'IYI-CIZ-2026-842' ? 'primary' : 'secondary'}
-              onClick={() => performSearch('IYI-CIZ-2026-842')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
-                searchedCode === 'IYI-CIZ-2026-842'
-                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
-                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
-              }`}
-            >
-              IYI-CIZ-2026-842
-              <span className="font-sans text-[#475569]">· Cihaz Kargo</span>
-            </button>
-            <button
-              type="button"
-              data-hc={searchedCode === 'TLP-2026-418' ? 'primary' : 'secondary'}
-              onClick={() => performSearch('TLP-2026-418')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
-                searchedCode === 'TLP-2026-418'
-                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
-                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
-              }`}
-            >
-              TLP-2026-418
-              <span className="font-sans text-[#475569]">· Talep (İnceleniyor)</span>
-            </button>
-            <button
-              type="button"
-              data-hc={searchedCode === 'TLP-2026-529' ? 'primary' : 'secondary'}
-              onClick={() => performSearch('TLP-2026-529')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
-                searchedCode === 'TLP-2026-529'
-                  ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
-                  : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
-              }`}
-            >
-              TLP-2026-529
-              <span className="font-sans text-[#475569]">· Talep (Teslimat)</span>
-            </button>
-
-            {customRecords.slice(0, 3).map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                data-hc={searchedCode === item.code ? 'primary' : 'secondary'}
-                onClick={() => performSearch(item.code)}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
-                  searchedCode === item.code
-                    ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
-                    : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
-                }`}
-              >
-                {item.code}
-                <span className="font-sans text-[#475569]">· Yeni</span>
-              </button>
-            ))}
+            {quickItems.length > 0 ? (
+              quickItems.map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  data-hc={searchedCode === item.code ? 'primary' : 'secondary'}
+                  onClick={() => performSearch(item.code)}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono font-medium transition-colors ${
+                    searchedCode === item.code
+                      ? 'border-[#0052CC] bg-[#0052CC]/8 text-[#0052CC]'
+                      : 'border-slate-200 bg-[#F8FAFC] text-[#18181B] hover:border-slate-300'
+                  }`}
+                >
+                  {item.code}
+                  <span className="font-sans text-[#475569]">· {item.typeLabel}</span>
+                </button>
+              ))
+            ) : (
+              <span className="text-[#475569]">
+                Henüz kayıtlı bir talep veya bağış kodunuz bulunmuyor.
+              </span>
+            )}
           </div>
         </div>
       </section>
 
       <div className="mx-auto mt-10 max-w-5xl px-4 sm:px-6 lg:px-8">
-        {rpcLoading && !record && !liveRecord ? (
+        {!searchedCode ? (
+          <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+            <Search className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
+            <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
+              Takip Kodunuzu Girin
+            </h2>
+            <p className="mt-2 mx-auto max-w-md text-sm text-[#475569]">
+              Bağış veya talep başvurunuzun ardından size verilen takip kodunu yukarıdaki alana yazarak güncel durumunu ve dijital dekontunuzu anlık görüntüleyebilirsiniz.
+            </p>
+          </div>
+        ) : rpcLoading && !record && !liveRecord ? (
           <div data-hc="surface" className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#0052CC]" aria-hidden="true" />
             <p className="mt-4 text-sm font-medium text-[#475569]">
@@ -356,7 +326,7 @@ export function TrackingPage() {
                 rpcError
               ) : (
                 <>
-                  <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> koduna ait bir kayıt sistemde bulunmuyor. Lütfen kodu kontrol edin veya yukarıdaki hızlı sorgulama kodlarından birini seçin.
+                  <span className="font-mono font-semibold text-[#0F172A]">{searchedCode}</span> koduna ait bir kayıt sistemde bulunmuyor. Lütfen takip kodunuzu kontrol edip tekrar deneyin.
                 </>
               )}
             </p>

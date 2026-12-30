@@ -12,10 +12,20 @@ import {
 } from '../data/platformData';
 
 const TRACKING_STORAGE_KEY = 'iyilik_agi_tracking_v1';
+const QUICK_TRACKING_STORAGE_KEY = 'iyilik_agi_quick_tracking_v1';
 const REQUESTS_STORAGE_KEY = 'iyilik_agi_requests_v1';
 const MESSAGES_STORAGE_KEY = 'iyilik_agi_messages_v1';
 const VOLUNTEERS_STORAGE_KEY = 'iyilik_agi_volunteers_v1';
 const MY_VOLUNTEER_CODES_KEY = 'iyilik_agi_my_volunteer_codes';
+
+export const MAX_QUICK_TRACKING_ITEMS = 4;
+export const QUICK_TRACKING_UPDATED_EVENT = 'iyilik_agi_quick_tracking_updated';
+
+export interface QuickTrackingItem {
+  code: string;
+  typeLabel: 'Para Bağışı' | 'Cihaz Bağışı' | 'Cihaz Talebi';
+  createdAt: string;
+}
 
 export interface ContactMessageRecord {
   id: string;
@@ -84,6 +94,81 @@ export function getStoredCustomRecords(): TrackingRecord[] {
   } catch {
     return [];
   }
+}
+
+function mapTrackingRecordToQuickItem(record: TrackingRecord): QuickTrackingItem {
+  const typeLabel: QuickTrackingItem['typeLabel'] =
+    record.type === 'cash'
+      ? 'Para Bağışı'
+      : record.type === 'device'
+        ? 'Cihaz Bağışı'
+        : 'Cihaz Talebi';
+  return {
+    code: record.code.trim().toUpperCase(),
+    typeLabel,
+    createdAt: record.createdAt,
+  };
+}
+
+export function getQuickTrackingItems(): QuickTrackingItem[] {
+  try {
+    const raw = localStorage.getItem(QUICK_TRACKING_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter(
+            (item): item is QuickTrackingItem =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              typeof item.code === 'string' &&
+              item.code.trim().length > 0,
+          )
+          .slice(0, MAX_QUICK_TRACKING_ITEMS);
+      }
+    }
+  } catch {
+    // fallback to custom records below
+  }
+
+  // Fallback for codes already created in this browser before FIFO key existed
+  const existingCustom = getStoredCustomRecords();
+  if (existingCustom.length === 0) return [];
+
+  const seen = new Set<string>();
+  const seeded: QuickTrackingItem[] = [];
+  for (const rec of existingCustom) {
+    const normalized = rec.code.trim().toUpperCase();
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    seeded.push(mapTrackingRecordToQuickItem(rec));
+    if (seeded.length >= MAX_QUICK_TRACKING_ITEMS) break;
+  }
+  return seeded;
+}
+
+export function saveQuickTrackingItem(item: QuickTrackingItem): QuickTrackingItem[] {
+  const normalizedCode = item.code.trim().toUpperCase();
+  if (!normalizedCode) return getQuickTrackingItems();
+
+  const existing = getQuickTrackingItems().filter(
+    (entry) => entry.code.trim().toUpperCase() !== normalizedCode,
+  );
+  const next: QuickTrackingItem[] = [
+    { ...item, code: normalizedCode },
+    ...existing,
+  ].slice(0, MAX_QUICK_TRACKING_ITEMS);
+
+  try {
+    localStorage.setItem(QUICK_TRACKING_STORAGE_KEY, JSON.stringify(next));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(QUICK_TRACKING_UPDATED_EVENT));
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return next;
 }
 
 export function getAllTrackingRecords(): TrackingRecord[] {
@@ -173,6 +258,11 @@ export function createDeviceDonationRecord(input: {
 
   const existing = getStoredCustomRecords();
   localStorage.setItem(TRACKING_STORAGE_KEY, JSON.stringify([record, ...existing]));
+  saveQuickTrackingItem({
+    code,
+    typeLabel: 'Cihaz Bağışı',
+    createdAt: nowStr,
+  });
   return record;
 }
 
@@ -231,6 +321,11 @@ export function createCashDonationRecord(input: {
 
   const existing = getStoredCustomRecords();
   localStorage.setItem(TRACKING_STORAGE_KEY, JSON.stringify([record, ...existing]));
+  saveQuickTrackingItem({
+    code,
+    typeLabel: 'Para Bağışı',
+    createdAt: nowStr,
+  });
   return record;
 }
 
@@ -296,6 +391,11 @@ export function saveEquipmentRequest(input: Omit<EquipmentRequestRecord, 'id' | 
 
     const existingTracking = getStoredCustomRecords();
     localStorage.setItem(TRACKING_STORAGE_KEY, JSON.stringify([trackingRecord, ...existingTracking]));
+    saveQuickTrackingItem({
+      code: id,
+      typeLabel: 'Cihaz Talebi',
+      createdAt: nowStr,
+    });
   } catch {
     // ignore storage errors
   }
