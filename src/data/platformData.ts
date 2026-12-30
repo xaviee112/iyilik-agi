@@ -407,7 +407,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-guven-takip',
     question: 'Size nasıl güvenebilirim? Bağışımın gerçekten yerine ulaştığından nasıl emin olurum?',
     answer:
-      'Her bağış işlemi için benzersiz bir takip kodu oluşturulur. Bağış Takip sayfasından; cihaz bağışlarında kargo teslimi, teknik kontrol ve teslimat adımlarını, nakdi desteklerde ise KVKK kapsamında kişisel verileri maskelenmiş resmi dekontu doğrudan görüntüleyerek süreci uçtan uca doğrulayabilirsiniz.',
+      'Her bağış ve talep işlemi için benzersiz bir takip kodu oluşturulur ve cihazınızdaki Bağış Takip → Hızlı Sorgulama listesine (en fazla son 4 işlem) otomatik eklenir. Cihaz bağışlarında kargo, teknik kontrol ve teslimat adımlarını; nakdi desteklerde ise kişisel verileri maskelenmiş (TC Kimlik No içermeyen) resmi dijital dekontu canlı olarak takip edebilirsiniz.',
   },
   {
     id: 'faq-ihtiyac-dogrulama',
@@ -437,7 +437,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-kargo-ucreti',
     question: 'Cihaz bağışlarken kargo ücretini kim öder?',
     answer:
-      'Anlaşmalı kargo firmalarımız (Yurtiçi Kargo ve MNG Kargo) üzerinden kurumsal anlaşma kodumuz (IYILIK-KARGO-35) ile yapılan tüm gönderimlerde ücretsiz veya özel indirimli kurumsal taşıma desteği sunulur. Gönderinizi İzmir Buca merkez adresimize doğrudan bu kodla teslim edebilirsiniz.',
+      'Cihaz bağışı oluşturduğunuzda Yurtiçi Kargo şubelerinde ücretsiz teslim yapabilmeniz için anlaşmalı kargo kodumuz (IYILIK-KARGO-35) hemen paylaşılır. Kargo Takip No ilk aşamada "Bekleniyor" olarak görünür; gönderiniz kargoya teslim edilip koordinasyon ekibimiz tarafından sisteme girildiğinde Bağış Takip ekranında otomatik güncellenir.',
   },
   {
     id: 'faq-hangi-cihazlar',
@@ -455,13 +455,13 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-nakdi-takip',
     question: 'Bağışladığım nakdi desteğin nereye gittiğini nasıl görebilirim?',
     answer:
-      'Nakdi bağış işleminiz onaylandığında size özel bir takip kodu oluşturulur. Bağış Takip sayfasına bu kodu girerek bağışınızın eşleştirme ve ödeme adımlarını anlık izleyebilir, KVKK kapsamında maskelenmiş resmi dijital dekont kartınızı görüntüleyip yazdırabilirsiniz.',
+      'Nakdi bağışınız ilk aşamada İyilik Ağı kurumsal havuzuna aktarılır ve size özel takip kodunuzla dijital dekontunuz oluşturulur. İlk etapta İhtiyaç Sahibi alanında "Eşleştirme bekleniyor", Alıcı IBAN alanında "Bekleniyor" yazar; eşleştirme ve teslim tamamlandığında yetkili ekibimizce girilen alıcı bilgileri dekontunuzda maskelenmiş olarak güncellenir.',
   },
   {
     id: 'faq-kvkk-guvenlik',
     question: 'Dekont ve takip ekranlarında kişisel bilgilerim güvende mi?',
     answer:
-      'Evet. 6698 sayılı KVKK kapsamında hem bağışçının hem de ihtiyaç sahibinin ad-soyad, TC kimlik numarası ve IBAN bilgileri maskelenerek (örneğin A*** Y****, TR** **** **** 4521) korunur. Ödeme adımlarının tamamı 256-bit SSL ile korunan güvenli altyapıda gerçekleştirilir.',
+      'Evet. Güvenlik ve gizlilik gereği dijital dekontlarda TC Kimlik No kesinlikle yer almaz ve gösterilmez. 6698 sayılı KVKK kapsamında yalnızca bağışçı adı, eşleştirme tamamlandığında ihtiyaç sahibi adı ve alıcı IBAN bilgisi maskelenmiş biçimde (örneğin A*** Y****, TR** **** **** 4521) paylaşılır; tüm ödeme adımları 256-bit SSL ile korunur.',
   },
   {
     id: 'faq-talep-belge',

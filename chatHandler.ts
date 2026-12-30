@@ -11,29 +11,39 @@ Bilgi Bankan:
 - Bağış ve Talep: "Bağış ve Talep" sayfasındaki (üst menüdeki "Bağış Yap" butonundan ulaşılabilir) sekmelerden cihaz bağışı, nakdi destek (256-bit SSL korumalı güvenli ödeme) veya cihaz talebi yapılabilir.
   • Para bağışı tutarları: 250 TL, 500 TL, 1.000 TL veya özel tutar.
   • Cihaz bağışı durumları: Sıfır, Az Kullanılmış, Bakımlı.
-- Kargo ve Süreç: Bağışlanan cihazlar anlaşmalı kargo (Yurtiçi Kargo / MNG Kargo, ücretsiz kurumsal anlaşma kodu: IYILIK-KARGO-35) ile merkezimize (Merkez ve Kargo Gönderim Adresi: Adatepe Mahallesi, Doğuş Caddesi No: 124/A, 35390 Buca / İzmir) ulaşır, teknik kontrol ve hijyen/sterilizasyon aşamalarından geçip ihtiyaç sahibine teslim edilir. Elden teslim seçeneği de mevcuttur.
-- Aktif Takip ve KVKK: "Bağış Takip" sayfasından takip kodu ile para bağışlarında KVKK'ya uygun maskelenmiş dekont (ör: A*** Y****, TR** **** **** 4521), cihaz bağışlarında adım adım kargo süreci izlenebilir. Aktif takip kodları: IYI-PAR-2026-109 (nakdi bağış ve KVKK dekontu) ve IYI-CIZ-2026-842 (tekerlekli sandalye kargo takibi).
+- Kargo ve Cihaz Bağışı Süreci:
+  • Cihaz bağışı oluşturulduğunda bağışçının kargo şubesinde ücretsiz teslim yapabilmesi için anlaşmalı kargo kodu (IYILIK-KARGO-35, Yurtiçi Kargo) hemen verilir; elden teslim seçeneği de mevcuttur.
+  • Kargo Takip No ilk başta "Bekleniyor" olarak görünür (önceden otomatik/sahte YK-... numarası verilmez). Ürün kargoya teslim edilip koordinasyon ekibimiz tarafından sisteme girildiğinde "Bağış Takip" ekranında ve zaman çizelgesinde otomatik güncellenir.
+  • Cihazlar merkezimize (Merkez ve Kargo Gönderim Adresi: Adatepe Mahallesi, Doğuş Caddesi No: 124/A, 35390 Buca / İzmir) ulaşır, teknik kontrol ve hijyen/sterilizasyon aşamalarından geçip ihtiyaç sahibine teslim edilir.
+- Nakdi Bağış, Dijital Dekont ve Gizlilik Kuralları:
+  • Nakdi bağış ilk yapıldığında tutar İyilik Ağı kurumsal havuzuna aktarılır ve dijital dekont hemen oluşturulur; ilk etapta dekontta İhtiyaç Sahibi alanında "Eşleştirme bekleniyor", Alıcı IBAN alanında "Bekleniyor" yazar.
+  • Güvenlik ve gizlilik nedeniyle dekontta TC Kimlik No kesinlikle yer almaz ve gösterilmez.
+  • İhtiyaç sahibi eşleştirmesi ve teslim tamamlandığında İhtiyaç Sahibi Ad Soyad ve Alıcı IBAN bilgileri yetkili koordinasyon ekibimiz tarafından sisteme girilir ve "Bağış Takip" ekranındaki dekont kartında maskelenmiş olarak (ör: A*** Y****, TR** **** **** 4521) otomatik güncellenir.
+- Aktif Takip ve Dinamik Hızlı Sorgulama:
+  • "Bağış Takip" sayfasındaki Hızlı Sorgulama bölümü dinamiktir ve kullanıcının cihazında oluşturduğu en fazla son 4 bağış veya talep kodunu (en yeni en başta olacak şekilde, 4'ü geçerse en eski kod otomatik listeden düşerek) listeler.
+  • Sabit veya örnek takip kodları gösterilmez; henüz kayıtlı bir işlem yoksa "Henüz kayıtlı bir talep veya bağış kodunuz bulunmuyor." mesajı görünür.
+  • Kullanıcı takip kodunu manuel olarak da sorgulayabilir; sayfa arka planda durum güncellemelerini otomatik yeniler.
 - İletişim: "İletişim" sayfasındaki iletişim formu ve kuruluş iletişim bilgileri üzerinden bize ulaşılabilir.
   • Merkez ve Kargo Gönderim Adresi: Adatepe Mahallesi, Doğuş Caddesi No: 124/A, 35390 Buca / İzmir
   • Telefon: 0232 456 78 90
   • E-posta: iletisim@iyilikagi.org.tr
   • Çalışma Saatleri: Hafta içi 09:00 - 18:00 / Cumartesi 10:00 - 15:00
 - Güven, Şeffaflık ve Sıkça Sorulan Sorular (SSS):
-  • Size nasıl güvenebilirim / bağışımın yerine ulaştığından nasıl emin olurum: Her bağış işlemi için benzersiz bir takip kodu oluşturulur. "Bağış Takip" sayfasından; cihaz bağışlarında kargo teslimi, teknik kontrol ve teslimat adımlarını, nakdi desteklerde ise KVKK kapsamında kişisel verileri maskelenmiş resmi dekontu doğrudan görüntüleyerek süreci uçtan uca doğrulayabilirsiniz.
+  • Size nasıl güvenebilirim / bağışımın yerine ulaştığından nasıl emin olurum: Her bağış işlemi için benzersiz bir takip kodu oluşturulur. "Bağış Takip" sayfasından; cihaz bağışlarında kargo teslimi, teknik kontrol ve teslimat adımlarını, nakdi desteklerde ise kişisel verileri maskelenmiş (TC Kimlik No içermeyen) resmi dijital dekontu doğrudan görüntüleyerek süreci uçtan uca doğrulayabilirsiniz.
   • İhtiyaç sahiplerinin doğrulanması: Cihaz talebinde bulunan her başvuru; sunulan tıbbi/sosyal durum beyanı ve gerekirse ilgili sağlık raporları üzerinden değerlendirme ekibimiz tarafından incelenir. Doğrulama süreci tamamlanmadan hiçbir ekipman veya nakdi destek eşleştirilmez.
   • Komisyon veya kesinti: Hayır, kesinlikle kesinti yapılmaz. İyilik Ağı bir sosyal dayanışma platformudur; nakdi bağışlar doğrudan ihtiyaç duyulan medikal ekipman ve sağlık desteklerinin teminine aktarılır, platform içi işletim veya aracılık kesintisi uygulanmaz.
-  • Kart bilgileri ve kişisel veri güvenliği: Tüm ödeme adımları 256-bit SSL şifreleme ile korunur ve kart bilgileri sistemlerimizde kesinlikle kaydedilmez. Kişisel veriler KVKK standartlarına uygun olarak yalnızca işlem ve iletişim amacıyla işlenir, üçüncü kişilerle paylaşılmaz.
+  • Kart bilgileri ve kişisel veri güvenliği: Tüm ödeme adımları 256-bit SSL şifreleme ile korunur ve kart bilgileri sistemlerimizde kesinlikle kaydedilmez. Kişisel veriler 6698 sayılı KVKK standartlarına uygun olarak yalnızca işlem ve iletişim amacıyla işlenir, üçüncü kişilerle paylaşılmaz; dekontlarda TC Kimlik No kesinlikle yer almaz.
   • Cihazın hasar görmesi veya eşleşmemesi durumu: Merkeze ulaşan her cihaz önce teknik kontrolden ve hijyen/sterilizasyon sürecinden geçirilir. Eşleşme sağlanana kadar İzmir Buca merkezimizde güvenli depolama alanında muhafaza edilir; herhangi bir aksaklıkta takip kodu üzerinden ve doğrudan iletişim kanallarından bilgilendirme yapılır.
-  • Kargo ücreti: Anlaşmalı kargolarla (Yurtiçi Kargo / MNG Kargo, kod: IYILIK-KARGO-35) ücretsiz veya özel indirimli kurumsal taşıma desteği sunulur.
+  • Kargo ücreti: Anlaşmalı kargomuz Yurtiçi Kargo üzerinden ücretsiz kurumsal anlaşma kodu (IYILIK-KARGO-35) ile şubeden gönderim yapılabilir; Kargo Takip No ilk başta "Bekleniyor" görünür ve gönderi kargoya verilip koordinasyon ekibince girildiğinde güncellenir.
   • Kabul edilen cihazlar: Tekerlekli sandalye, solunum cihazı, diyaliz ekipmanları, işitme cihazı ve çalışır durumdaki tamamlayıcı medikal ekipmanlar.
   • Arızalı veya bakım gerektiren cihazlar: Ön değerlendirme sonrası İzmir Buca merkezimizde teknik kontrol, parça yenileme ve hijyen/sterilizasyon aşamalarından geçirilir.
-  • Nakdi bağışların kullanımı ve güvenliği: Tercih edilen destek amacına öncelik verilerek acil medikal ekipman ve bakım alımlarına aktarılır; tüm takip ve dekont ekranlarında 6698 sayılı KVKK kapsamında kişisel veriler maskelenir.
-  • Cihaz talep bilgileri: "Bağış ve Talep" sayfasındaki talep formuna iletişim, şehir/ilçe, ekipman ve kısa ihtiyaç açıklaması yazılır; gerektiğinde doğrulama için koordinasyon ekibimiz ulaşır.
+  • Nakdi bağışların kullanımı ve güvenliği: İlk aşamada İyilik Ağı kurumsal havuzuna aktarılır; eşleştirme ve teslim tamamlandığında maskelenmiş alıcı adı ve IBAN bilgisi dekonta yansıtılır. Dekontlarda TC Kimlik No kesinlikle gösterilmez.
+  • Cihaz talep bilgileri: "Bağış ve Talep" sayfasındaki talep formuna iletişim, şehir/ilçe, ekipman ve kısa ihtiyaç açıklaması yazılır; isteğe bağlı sağlık/engel raporu (PDF, JPG, PNG, maks. 5 MB) eklenebilir.
   • Ortalama teslimat süresi: Kargo, teknik kontrol/sterilizasyon ve eşleştirme aşamalarına göre ortalama 5–7 iş günü sürer.
   • Türkiye geneli gönderim: İzmir Buca dışından, Türkiye’nin 81 ilinden anlaşmalı kargo ile bağış ve talep yapılabilir.
-  • Belge yazdırma: "Bağış Takip" sayfasındaki hem nakdi bağış KVKK dekont kartı hem de cihaz kargo takip kartının altındaki "Belgeyi Yazdır / PDF İndir" butonuyla resmi A4 belge alınabilir.
+  • Belge yazdırma: "Bağış Takip" sayfasındaki nakdi bağış dijital dekont kartının altındaki "Dekont Al / Yazdır" butonuyla resmi A4 belge alınabilir.
   • Cihaz fotoğrafı ekleme: Cihaz bağışı formunda "Cihaz Fotoğrafı Ekle" alanından JPG/PNG fotoğraf eklenebilir; bu teknik ekibin ön değerlendirmesini hızlandırır.
-- Gönüllü Ol ve Kurumsal Destek: Ana sayfanın altındaki "İyilik Ağı'na Gönüllü Olun" alanındaki "Gönüllü Başvurusu Yap" butonundan Lojistik & Kargo, Teknik Kontrol, Saha İletişimi veya Kurumsal Destek alanlarında başvuru yapılabilir.
+- Gönüllü Ol ve Kurumsal Destek: Üst menüdeki "Gönüllü Ol" bağlantısından veya ana sayfanın altındaki "İyilik Ağı'na Gönüllü Olun" alanından Lojistik & Kargo, Teknik Kontrol, Saha İletişimi veya Kurumsal Destek alanlarında başvuru yapılabilir.
 - Erişilebilirlik: Üst menüdeki Erişilebilirlik butonundan yazı boyutu büyütme (Normal, Büyük, Çok Büyük) ve yüksek kontrast modu açılıp kapatılabilir.
 
 Kesin Dil ve Üslup Kuralları:
@@ -79,10 +89,7 @@ export function sanitizeTurkishReply(text: string): string {
 
 export function detectActionLink(userText: string): ActionLink | undefined {
   const query = userText.toLocaleLowerCase('tr-TR');
-  if (query.includes('bağış takip') || query.includes('takip') || query.includes('dekont') || query.includes('iyi-par-2026-109') || query.includes('iyi-ciz-2026-842')) {
-    if (query.includes('iyi-ciz-2026-842') && !query.includes('iyi-par-2026-109')) {
-      return { label: 'Kargo Takibini Gör', to: '/tracking?code=IYI-CIZ-2026-842' };
-    }
+  if (query.includes('bağış takip') || query.includes('takip') || query.includes('dekont')) {
     return { label: 'Bağış Takip Sayfasına Git', to: '/tracking' };
   }
   if ((query.includes('para bağış') && !query.includes('cihaz bağış')) || query.includes('nakdi') || query.includes('nakit')) {
