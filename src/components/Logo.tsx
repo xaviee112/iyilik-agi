@@ -19,14 +19,14 @@ export function Logo({ variant = 'light', compact = false }: LogoProps) {
         <span
           className={`font-display font-extrabold tracking-tight ${
             compact ? 'text-lg sm:text-xl' : 'text-xl sm:text-[22px]'
-          } ${isDark ? 'text-white' : 'text-slate-900'}`}
+          } ${isDark ? 'brand-logo-title-dark text-white' : 'brand-logo-title text-slate-900 dark:text-white'}`}
         >
           İYİLİKAĞI
         </span>
         <span
           className={`mt-1 font-medium ${
             compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
-          } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          } ${isDark ? 'brand-logo-subtitle-dark text-slate-300' : 'brand-logo-subtitle text-slate-600 dark:text-slate-300'}`}
         >
           Sağlıkta Dayanışma Platformu
         </span>
