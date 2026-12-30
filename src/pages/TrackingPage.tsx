@@ -31,10 +31,12 @@ import {
   VOLUNTEER_CODES_UPDATED_EVENT,
 } from '../utils/storage';
 import {
+  extractCargoTrackingNoFromExtra,
   extractRecipientInfoFromExtra,
   fetchRequestStatusByCode,
   getStatusOptionsForRequestType,
   isCashDonationRequest,
+  isDeviceDonationRequest,
   maskDonorNameForFeed,
   maskIbanForReceipt,
   maskPersonNameForReceipt,
@@ -722,8 +724,14 @@ function DeviceTrackingView({
         </div>
         <div>
           <p className="text-xs text-[#475569]">Kargo Takip No</p>
-          <p className="mt-1 font-mono font-semibold text-[#0F172A] tabular-nums">
-            {record.cargoTrackingNo}
+          <p
+            className={`mt-1 font-semibold tabular-nums ${
+              !record.cargoTrackingNo || record.cargoTrackingNo === 'Bekleniyor'
+                ? 'font-sans italic text-[#475569]'
+                : 'font-mono text-[#0F172A]'
+            }`}
+          >
+            {record.cargoTrackingNo || 'Bekleniyor'}
           </p>
         </div>
         <div>
@@ -1092,15 +1100,32 @@ function syncDeviceRecordWithLiveStatus(
             ? 'Kargoya Verildi · Merkeze Doğru Yolda'
             : 'İnceleniyor · Bağış Kaydı Alındı / Kargo Bekleniyor';
 
+  const liveCargoNo = extractCargoTrackingNoFromExtra(live.extra_info);
+  const cargoTrackingNo = liveCargoNo || 'Bekleniyor';
+  const isCargo = record.deliveryMethod.toLowerCase().includes('kargo');
+
   return {
     ...record,
+    cargoTrackingNo,
     statusLabel,
-    steps: record.steps.map((step, idx) => ({
-      ...step,
-      title: DEVICE_DONATION_STEP_TITLES[idx] ?? step.title,
-      completed: idx <= completedMaxIndex,
-      current: idx === completedMaxIndex,
-    })),
+    steps: record.steps.map((step, idx) => {
+      let nextMeta = step.meta;
+      if (idx === 0) {
+        nextMeta = isCargo
+          ? `${record.carrierName} · Anlaşmalı Kargo Kodu: ${CONTACT_INFO.cargoCode}`
+          : record.carrierName;
+      } else if (idx === 1) {
+        nextMeta = liveCargoNo ? `${record.carrierName} · Kargo Takip No: ${liveCargoNo}` : undefined;
+      }
+
+      return {
+        ...step,
+        title: DEVICE_DONATION_STEP_TITLES[idx] ?? step.title,
+        meta: nextMeta,
+        completed: idx <= completedMaxIndex,
+        current: idx === completedMaxIndex,
+      };
+    }),
   };
 }
 
@@ -1169,7 +1194,9 @@ function LiveRpcTrackingView({
         ? 'sm:grid-cols-2 lg:grid-cols-5'
         : 'sm:grid-cols-4';
   const isCash = isCashDonationRequest(record.request_type, record.tracking_code);
+  const isDeviceDonation = isDeviceDonationRequest(record.request_type, record.tracking_code);
   const extraObj = parseExtraInfoObject(record.extra_info);
+  const liveCargoNo = extractCargoTrackingNoFromExtra(record.extra_info);
   const { recipientName, recipientIban } = extractRecipientInfoFromExtra(record.extra_info);
   const recipientMasked = recipientName ? maskPersonNameForReceipt(recipientName) : 'Eşleştirme bekleniyor';
   const maskedIban = recipientIban ? maskIbanForReceipt(recipientIban) : 'Bekleniyor';
@@ -1243,6 +1270,26 @@ function LiveRpcTrackingView({
             <span className="truncate">{record.location || 'Türkiye'}</span>
           </p>
         </div>
+        {isDeviceDonation && (
+          <>
+            <div>
+              <p className="text-xs text-[#475569]">Anlaşmalı Ücretsiz Kargo Kodu</p>
+              <p className="mt-1 font-mono font-semibold text-[#0052CC]">
+                {CONTACT_INFO.cargoCode}
+              </p>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="text-xs text-[#475569]">Kargo Takip No</p>
+              <p
+                className={`mt-1 font-semibold tabular-nums ${
+                  liveCargoNo ? 'font-mono text-[#0F172A]' : 'font-sans italic text-[#475569]'
+                }`}
+              >
+                {liveCargoNo || 'Bekleniyor'}
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
       {record.detail && (

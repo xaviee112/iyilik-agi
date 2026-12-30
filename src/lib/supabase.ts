@@ -401,6 +401,26 @@ export function extractRecipientInfoFromExtra(
   return { recipientName, recipientIban };
 }
 
+export function isDeviceDonationRequest(requestType?: string | null, trackingCode?: string | null): boolean {
+  const normalizedType = (requestType ?? '').toLocaleLowerCase('tr-TR');
+  const normalizedCode = (trackingCode ?? '').trim().toUpperCase();
+  return normalizedType.includes('cihaz bağış') || normalizedCode.startsWith('IYI-CIZ-');
+}
+
+export function extractCargoTrackingNoFromExtra(
+  extraInfo?: Record<string, unknown> | string | null,
+): string {
+  const obj = parseExtraInfoObject(extraInfo);
+  const raw =
+    typeof obj.cargoTrackingNo === 'string'
+      ? obj.cargoTrackingNo.trim()
+      : typeof obj.cargo_tracking_no === 'string'
+        ? obj.cargo_tracking_no.trim()
+        : '';
+  if (!raw || raw.toLocaleLowerCase('tr-TR') === 'bekleniyor') return '';
+  return raw;
+}
+
 // ---------------------------------------------------------------------------
 // Contact Messages (`messages` table)
 // ---------------------------------------------------------------------------

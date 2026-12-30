@@ -230,7 +230,6 @@ export function DonatePage() {
         deliveryMethod: deviceDelivery,
         city: deviceCity,
         photoCount: devicePhotos.length,
-        cargoTrackingNo: record.cargoTrackingNo,
       },
       status: 'İnceleniyor',
     });

@@ -112,7 +112,7 @@ export function createDeviceDonationRecord(input: {
   const nowStr = formatTurkishDateTime();
   const isCargo = input.deliveryMethod.toLowerCase().includes('kargo');
   const carrierName = isCargo ? 'Yurtiçi Kargo (Anlaşmalı)' : 'Elden Teslim (Merkez)';
-  const cargoTrackingNo = isCargo ? `YK-${randomDigits(10)}` : `ELD-${randomDigits(6)}`;
+  const cargoTrackingNo = 'Bekleniyor';
 
   const record: DeviceDonationRecord = {
     type: 'device',
@@ -130,38 +130,40 @@ export function createDeviceDonationRecord(input: {
       input.photoCount && input.photoCount > 0
         ? `${input.description} (${input.photoCount} adet cihaz fotoğrafı eklendi)`
         : input.description,
-    statusLabel: isCargo ? 'Kargo Onayı Bekleniyor' : 'Merkez Teslim Randevusu Oluşturuldu',
+    statusLabel: isCargo ? 'İnceleniyor · Bağış Kaydı Alındı / Kargo Bekleniyor' : 'Merkez Teslim Randevusu Oluşturuldu',
     steps: [
       {
-        title: '1. Bağışçıdan Kargoya Verildi',
+        title: '1. Bağış Kaydı Alındı / Kargo Bekleniyor',
         description: isCargo
           ? `${input.city} çıkışlı bağış kaydı oluşturuldu. Ücretsiz kargo kodu: ${CONTACT_INFO.cargoCode}.`
           : 'Bağışçı tarafından elden teslim tercihi seçildi ve randevu talebi kaydedildi.',
         date: nowStr,
         completed: true,
         current: true,
-        meta: `${carrierName} · Takip No: ${cargoTrackingNo}`,
+        meta: isCargo
+          ? `${carrierName} · Anlaşmalı Kargo Kodu: ${CONTACT_INFO.cargoCode}`
+          : carrierName,
       },
       {
-        title: '2. İyilik Ağı Merkezine / Site Yöneticilerine Ulaştı',
+        title: '2. Bağışçı Kargoya Verdi',
+        description: 'Cihaz kargo şubesine teslim edilip takip numarası girildiğinde bu adım güncellenecektir.',
+        date: 'Bekleniyor',
+        completed: false,
+      },
+      {
+        title: '3. İyilik Ağı Merkezine Ulaştı',
         description: `Ekipman merkezimize (${CONTACT_INFO.cargoAddress}) ulaştığında bu adım güncellenecektir.`,
         date: 'Bekleniyor',
         completed: false,
       },
       {
-        title: '3. Teknik Kontrol ve Hijyen / Sterilizasyon Sağlandı',
+        title: '4. Teknik Kontrol ve Hijyen / Sterilizasyon',
         description: 'Biyomedikal kontrol ve sterilizasyon onayı sonrasında durum aktif olarak paylaşılır.',
         date: 'Bekleniyor',
         completed: false,
       },
       {
-        title: '4. İhtiyaç Sahibine Doğru Yola Çıktı',
-        description: 'Uygun görülen ihtiyaç sahibine sevkiyat başlatıldığında kargo bilgisi eklenir.',
-        date: 'Bekleniyor',
-        completed: false,
-      },
-      {
-        title: '5. İhtiyaç Sahibine Teslim Edildi ve Doğrulandı',
+        title: '5. İhtiyaç Sahibine Ulaştırıldı',
         description: 'Dijital teslim tutanağı oluşturularak süreç tamamlanır.',
         date: 'Bekleniyor',
         completed: false,
