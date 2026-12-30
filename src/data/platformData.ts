@@ -455,7 +455,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-nakdi-takip',
     question: 'Bağışladığım nakdi desteğin nereye gittiğini nasıl görebilirim?',
     answer:
-      'Nakdi bağışınız ilk aşamada İyilik Ağı kurumsal havuzuna aktarılır ve size özel takip kodunuzla dijital dekontunuz oluşturulur. İlk etapta İhtiyaç Sahibi alanında "Eşleştirme bekleniyor", Alıcı IBAN alanında "Bekleniyor" yazar; eşleştirme ve teslim tamamlandığında yetkili ekibimizce girilen alıcı bilgileri dekontunuzda maskelenmiş olarak güncellenir.',
+      'İyilik Ağı’nda hem Cihaz Bağışı hem de Nakdi Bağış (Para Bağışı) aktif olarak desteklenmektedir. Nakdi bağışınız ilk aşamada İyilik Ağı kurumsal havuzuna aktarılır ve size özel takip kodunuzla dijital dekontunuz oluşturulur (İhtiyaç Sahibi: "Eşleştirme bekleniyor", Alıcı IBAN: "Bekleniyor"; dekontta TC Kimlik No kesinlikle yer almaz). Eşleştirme ve teslim tamamlandığında yetkili ekibimizce girilen alıcı adı ve IBAN bilgileri Bağış Takip ekranındaki dekontunuzda maskelenmiş olarak güncellenir.',
   },
   {
     id: 'faq-kvkk-guvenlik',
